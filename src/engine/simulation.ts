@@ -6,6 +6,8 @@ import {
   MAX_SEASON_PASSIVE_SECONDS,
   REALMS_CONFIG,
   SEASONS,
+  TOURNAMENT_OPPONENTS,
+  getArtifactDef,
   getBusinessDef,
   getCompanionDef,
   getDilemmaDef,
@@ -21,6 +23,7 @@ import {
 import {
   calcBreakthroughBreakdown,
   calcCombatRating,
+  calcElementMultiplier,
   calcHallUpgradeCost,
   calcQiPerTick,
   calcSeasonalIncome,
@@ -34,6 +37,9 @@ import type {
   AuctionLot,
   AuctionState,
   CharacterCreationConfig,
+  CustomSignatureArt,
+  ElementId,
+  FormationKind,
   GameState,
   HallId,
   HistoryEntry,
@@ -126,7 +132,7 @@ export function createInitialGameState(
   }
 
   const state: GameState = {
-    version: 2,
+    version: 3,
     cultivator: {
       id: `cult_${nowMs.toString(36)}`,
       name: config.name.trim() || 'Xiao Chen',
@@ -188,6 +194,18 @@ export function createInitialGameState(
       heirs: [],
     },
     rivals: buildDefaultRivals(),
+    spies: [],
+    activeWar: null,
+    tournament: null,
+    customArts: [],
+    natalArtifact: null,
+    tournamentRenownBonus: 0,
+    legacy: {
+      generation: 1,
+      lineageArts: [],
+      champions: [],
+      carriedMemory: null,
+    },
     auction: generateSeasonalAuction(1, 0),
     activeExpedition: null,
     historyBook: [],
@@ -561,6 +579,7 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
     const orgDef = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === rv.orgId);
     if (!orgDef) continue;
     if (rv.nonAggressionSeasons > 0) rv.nonAggressionSeasons -= 1;
+    if (rv.discordSeasons > 0) rv.discordSeasons -= 1;
     rv.treasury += 40 + rv.spiritVeins * 25;
     rv.power += 12 + rv.spiritVeins * 6;
     const alignDrift = orgDef.alignment === playerBand ? 1 : orgDef.alignment === 'neutral' ? 0 : -1;
@@ -581,6 +600,11 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
         rv.lastAction = 'Expanded caravan trade routes.';
       }
     }
+  }
+
+  // Passive spy cover recovery
+  for (const spy of next.spies) {
+    if (spy.active) spy.cover = clamp(spy.cover + 5, 0, 100);
   }
 
   // Advance calendar
@@ -859,14 +883,18 @@ export function useConsumable(input: GameState, itemId: string): GameState {
 export function equipManual(input: GameState, manualId: string): GameState {
   if (!input.cultivator.ownedManuals.some((m) => m.id === manualId)) return input;
   const def = getManualDef(manualId);
-  if (!def) return input;
+  const custom = input.customArts.find((a) => a.id === manualId);
+  if (!def && !custom) return input;
   const next = cloneState(input);
-  if (def.category === 'heart_method') {
+  if (def && def.category === 'heart_method') {
     next.cultivator.equippedHeartMethodId = def.id;
     next.lastEventMessage = `Switched Heart Method to ${def.name}. (Qi rate updates next season.)`;
-  } else if (def.slot) {
+  } else if (def?.slot) {
     next.cultivator.equippedSlots[def.slot] = def.id;
     next.lastEventMessage = `Equipped ${def.name} in ${def.slot.replace('_', ' ')} slot.`;
+  } else if (custom) {
+    next.cultivator.equippedSlots[custom.slot] = custom.id;
+    next.lastEventMessage = `Equipped Signature Art "${custom.name}" in ${custom.slot.replace('_', ' ')} slot.`;
   }
   return next;
 }
@@ -1231,4 +1259,454 @@ export function extractExpedition(input: GameState, useEscapeTalisman = false): 
   appendHistory(next, 'expedition', note);
   next.lastEventMessage = note;
   return next;
+}
+
+// ===================== PHASE 3 (V3 ENDGAME & LAUNCH) =====================
+
+export function plantSpy(
+  input: GameState,
+  orgId: string,
+  method: 'disciple' | 'insider',
+): GameState {
+  if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  if (input.spies.some((s) => s.orgId === orgId && s.active)) return input;
+  const cost = method === 'disciple' ? 120 : 250;
+  if (input.cultivator.spiritStones < cost) return input;
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === orgId);
+  if (!org) return input;
+
+  const next = cloneState(input);
+  next.calendar.actionsRemaining -= 1;
+  next.cultivator.spiritStones -= cost;
+  next.spies = next.spies.filter((s) => s.orgId !== orgId);
+  next.spies.push({
+    orgId,
+    method,
+    cover: method === 'disciple' ? 90 : 65,
+    active: true,
+  });
+  appendHistory(
+    next,
+    'organization',
+    `Infiltrated ${org.name} via ${method === 'disciple' ? 'a loyal planted disciple' : 'a blackmailed insider'}.`,
+  );
+  next.lastEventMessage = `Spy placed inside ${org.name} (Cover: ${method === 'disciple' ? 90 : 65}).`;
+  return next;
+}
+
+export function runEspionageMission(
+  input: GameState,
+  orgId: string,
+  mission: 'steal_scripture' | 'taint_cauldron' | 'sow_discord' | 'disable_array',
+  rng: () => number = Math.random,
+): GameState {
+  if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  const spy = input.spies.find((s) => s.orgId === orgId && s.active);
+  const rival = input.rivals.find((r) => r.orgId === orgId);
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === orgId);
+  if (!spy || !rival || !org) return input;
+  if (mission === 'disable_array' && spy.cover < 80) return input;
+
+  const next = cloneState(input);
+  const nextSpy = next.spies.find((s) => s.orgId === orgId && s.active)!;
+  const nextRival = next.rivals.find((r) => r.orgId === orgId)!;
+  next.calendar.actionsRemaining -= 1;
+
+  const coverCost =
+    mission === 'disable_array' ? 35 : mission === 'steal_scripture' ? 28 : mission === 'taint_cauldron' ? 22 : 18;
+  nextSpy.cover = Math.max(0, nextSpy.cover - coverCost);
+
+  if (mission === 'steal_scripture') {
+    const pool = ['jade_sword_verse', 'bronze_bell_body', 'blood_shadow_step', 'nine_heavens_thunder'];
+    const unowned = pool.find((id) => !next.cultivator.ownedManuals.some((m) => m.id === id));
+    if (unowned) {
+      next.cultivator.ownedManuals.push({ id: unowned, mastery: 'Beginner', progress: 0 });
+      next.lastEventMessage = `Stole "${getManualDef(unowned)?.name ?? unowned}" from ${org.name}!`;
+    } else {
+      next.cultivator.qiReserve += 320;
+      next.lastEventMessage = `Copied secret training notes from ${org.name} (+320 Qi reserve).`;
+    }
+  } else if (mission === 'taint_cauldron') {
+    const drop = Math.round(nextRival.power * 0.12);
+    nextRival.power = Math.max(100, nextRival.power - drop);
+    nextRival.lastAction = 'Alchemy cauldrons suffered strange contamination.';
+    next.lastEventMessage = `Tainted ${org.name}'s alchemy cauldrons (-${drop} rival power).`;
+  } else if (mission === 'sow_discord') {
+    nextRival.discordSeasons = 2;
+    nextRival.lastAction = 'Elders fractured over whispered betrayals.';
+    next.lastEventMessage = `Sowed discord among ${org.name}'s elders (2 seasons morale penalty).`;
+  } else if (mission === 'disable_array') {
+    nextRival.arrayDisabled = true;
+    nextRival.lastAction = 'Mountain Defense Array mysteriously compromised.';
+    appendHistory(next, 'war', `Covert agent disabled the Mountain Defense Array of ${org.name}.`);
+    next.lastEventMessage = `Disabled ${org.name}'s Mountain Defense Array for Phase 1 of war!`;
+  }
+
+  if (nextSpy.cover <= 0 && rng() < 0.75) {
+    nextSpy.active = false;
+    nextRival.attitude = clamp(nextRival.attitude - 25, -100, 100);
+    appendHistory(next, 'organization', `Espionage agent inside ${org.name} was exposed and captured.`);
+    next.lastEventMessage += ' Agent cover collapsed and was exposed!';
+  }
+  return next;
+}
+
+export function formTradePact(input: GameState, orgId: string): GameState {
+  if (!input.cultivator.alive || input.cultivator.spiritStones < 200) return input;
+  const rival = input.rivals.find((r) => r.orgId === orgId);
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === orgId);
+  if (!rival || !org || rival.tradePact || rival.attitude < 0) return input;
+
+  const next = cloneState(input);
+  next.cultivator.spiritStones -= 200;
+  const nextRival = next.rivals.find((r) => r.orgId === orgId)!;
+  nextRival.tradePact = true;
+  nextRival.attitude = clamp(nextRival.attitude + 15, -100, 100);
+  appendHistory(next, 'organization', `Signed a mutual Trade Pact with ${org.name} (+25 Spirit Stones/season).`);
+  next.lastEventMessage = `Trade Pact signed with ${org.name} (+25 Stones/season).`;
+  return next;
+}
+
+export function declareSectWar(
+  input: GameState,
+  targetOrgId: string,
+  rng: () => number = Math.random,
+): GameState {
+  if (!input.cultivator.alive || !input.stronghold.orgId || input.calendar.actionsRemaining <= 0) return input;
+  if (input.activeWar && input.activeWar.phase !== 'finished') return input;
+  const rival = input.rivals.find((r) => r.orgId === targetOrgId);
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === targetOrgId);
+  if (!rival || !org || rival.nonAggressionSeasons > 0 || rival.vassalized) return input;
+
+  const formations: FormationKind[] = ['flying_sword', 'iron_wall', 'shadow_ambush'];
+  const enemyFormation = formations[Math.floor(rng() * formations.length)];
+
+  const next = cloneState(input);
+  next.calendar.actionsRemaining -= 1;
+  next.activeWar = {
+    targetOrgId,
+    phase: 1,
+    phase1Formation: null,
+    enemyFormation,
+    phase1Score: 0,
+    phase2Score: 0,
+    won: null,
+    summaryLog: [`Declared a 3-Phase Sect War against ${org.name}!`],
+  };
+  return next;
+}
+
+const FORMATION_COUNTER: Record<FormationKind, FormationKind> = {
+  flying_sword: 'iron_wall',
+  iron_wall: 'shadow_ambush',
+  shadow_ambush: 'flying_sword',
+};
+
+export function resolveWarPhase1(input: GameState, formation: FormationKind): GameState {
+  const war = input.activeWar;
+  if (!war || war.phase !== 1) return input;
+  const rival = input.rivals.find((r) => r.orgId === war.targetOrgId);
+  if (!rival) return input;
+
+  const next = cloneState(input);
+  const nextWar = next.activeWar!;
+  nextWar.phase1Formation = formation;
+
+  let mult = 1.0;
+  let resultNote = 'Even formation clash';
+  if (FORMATION_COUNTER[formation] === nextWar.enemyFormation) {
+    mult = 1.25;
+    resultNote = 'Formation countered enemy (+25%)';
+  } else if (FORMATION_COUNTER[nextWar.enemyFormation] === formation) {
+    mult = 0.85;
+    resultNote = 'Formation countered by enemy (-15%)';
+  }
+
+  const ourStrength =
+    (calcCombatRating(next) * 0.8 + next.stronghold.rank * 60 + next.stronghold.halls.mountain_array * 90) * mult;
+  const enemyDefenseFactor = (rival.arrayDisabled ? 0.65 : 1.0) * (rival.discordSeasons > 0 ? 0.85 : 1.0);
+  const enemyStrength = rival.power * enemyDefenseFactor;
+
+  nextWar.phase1Score = Math.round(ourStrength - enemyStrength);
+  nextWar.summaryLog.push(
+    `Phase 1 (${formation.replace('_', ' ')} vs ${nextWar.enemyFormation.replace('_', ' ')}): ${resultNote}${rival.arrayDisabled ? ' · Enemy Array DISABLED!' : ''}.`,
+  );
+  nextWar.phase = 2;
+  return next;
+}
+
+export function resolveWarPhase2(
+  input: GameState,
+  useTalisman: boolean,
+  stanceElement: ElementId = input.cultivator.rootElements[0] ?? 'Metal',
+): GameState {
+  const war = input.activeWar;
+  if (!war || war.phase !== 2) return input;
+  const rival = input.rivals.find((r) => r.orgId === war.targetOrgId);
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === war.targetOrgId);
+  if (!rival || !org) return input;
+
+  const next = cloneState(input);
+  const nextWar = next.activeWar!;
+  let talismanMult = 1.0;
+  if (useTalisman && (next.cultivator.inventory.five_thunder_talisman ?? 0) > 0) {
+    next.cultivator.inventory.five_thunder_talisman -= 1;
+    if (next.cultivator.inventory.five_thunder_talisman <= 0) {
+      delete next.cultivator.inventory.five_thunder_talisman;
+    }
+    talismanMult = 1.25;
+  }
+
+  const enemyEl: ElementId = org.alignment === 'righteous' ? 'Wood' : org.alignment === 'demonic' ? 'Fire' : 'Earth';
+  const elMult = calcElementMultiplier(stanceElement, enemyEl);
+  const myDuel = calcCombatRating(next) * elMult * talismanMult;
+  const enemyDuel = rival.power * 0.75;
+
+  nextWar.phase2Score = Math.round(myDuel - enemyDuel);
+  const won = nextWar.phase1Score + nextWar.phase2Score >= 0;
+  nextWar.won = won;
+  nextWar.summaryLog.push(
+    `Phase 2 Sovereign Duel (${stanceElement} vs ${enemyEl}, ${Math.round(elMult * 100)}%): ${won ? 'Victory!' : 'Repulsed.'}`,
+  );
+  nextWar.phase = 3;
+  return next;
+}
+
+export function claimWarSpoils(
+  input: GameState,
+  spoilsMode: 'righteous' | 'neutral' | 'demonic' = getAlignmentBand(input.cultivator.karma),
+): GameState {
+  const war = input.activeWar;
+  if (!war || war.phase !== 3) return input;
+  const rival = input.rivals.find((r) => r.orgId === war.targetOrgId);
+  const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === war.targetOrgId);
+  if (!rival || !org) return input;
+
+  const next = cloneState(input);
+  const nextRival = next.rivals.find((r) => r.orgId === war.targetOrgId)!;
+  nextRival.arrayDisabled = false;
+
+  if (war.won) {
+    if (spoilsMode === 'righteous') {
+      nextRival.vassalized = true;
+      nextRival.attitude = 25;
+      next.cultivator.karma = clamp(next.cultivator.karma + 10, -100, 100);
+      next.cultivator.contribution += 250;
+      next.activeWar!.summaryLog.push(`Righteous Victory: ${org.name} vassalized (25% seasonal tribute).`);
+      appendHistory(next, 'war', `Vassalized ${org.name} after a victorious 3-Phase Sect War.`);
+    } else if (spoilsMode === 'demonic') {
+      nextRival.power = Math.max(200, Math.round(nextRival.power * 0.5));
+      next.cultivator.qiReserve += 1500;
+      next.cultivator.spiritStones += 400;
+      next.cultivator.karma = clamp(next.cultivator.karma - 15, -100, 100);
+      next.cultivator.heartDemons = clamp(next.cultivator.heartDemons + 5, 0, 100);
+      next.activeWar!.summaryLog.push(`Demonic Victory: Razed ${org.name} (+1,500 Qi, +400 Stones).`);
+      appendHistory(next, 'war', `Razed the compound of ${org.name} and refined blood-essence Qi.`);
+    } else {
+      next.cultivator.spiritStones += 600;
+      next.tournamentRenownBonus += 0.1;
+      nextRival.spiritVeins = Math.max(1, nextRival.spiritVeins - 1);
+      next.activeWar!.summaryLog.push(`Neutral Victory: Seized spirit vein & 600 Stones from ${org.name}.`);
+      appendHistory(next, 'war', `Seized a spirit vein and 600 Spirit Stones from ${org.name}.`);
+    }
+    next.lastEventMessage = `War victory over ${org.name}! Spoils claimed.`;
+  } else {
+    next.cultivator.heartDemons = clamp(next.cultivator.heartDemons + 6, 0, 100);
+    next.activeWar!.summaryLog.push(`Retreated from ${org.name} (+6 Heart Demons).`);
+    appendHistory(next, 'war', `Campaign against ${org.name} ended in a costly retreat.`);
+    next.lastEventMessage = `Campaign against ${org.name} failed. Retreated to regroup.`;
+  }
+  next.activeWar!.phase = 'finished';
+  return next;
+}
+
+export function startTournament(input: GameState): GameState {
+  if (!input.cultivator.alive) return input;
+  if (input.tournament && input.tournament.status === 'active') return input;
+  const bracket = input.cultivator.age <= 25 ? 'youth' : 'sovereign';
+  const opp = TOURNAMENT_OPPONENTS[bracket][0];
+
+  const next = cloneState(input);
+  next.tournament = {
+    year: next.calendar.year,
+    bracket,
+    round: 1,
+    status: 'active',
+    opponentName: `${opp.name} (${opp.title})`,
+    opponentCP: opp.cp,
+    opponentElement: opp.element,
+    log: [`Entered the ${bracket === 'youth' ? 'Youth' : 'Sovereign'} bracket of the Qiyun Grand Tournament!`],
+  };
+  return next;
+}
+
+export function fightTournamentRound(
+  input: GameState,
+  stanceElement: ElementId = input.cultivator.rootElements[0] ?? 'Metal',
+): GameState {
+  const t = input.tournament;
+  if (!input.cultivator.alive || !t || t.status !== 'active') return input;
+
+  const next = cloneState(input);
+  const nextT = next.tournament!;
+  const elMult = calcElementMultiplier(stanceElement, nextT.opponentElement);
+  const playerScore = calcCombatRating(next) * elMult;
+  const won = playerScore >= nextT.opponentCP;
+
+  if (!won) {
+    nextT.status = 'eliminated';
+    nextT.log.push(`Round ${nextT.round}: Defeated by ${nextT.opponentName}.`);
+    next.lastEventMessage = `Eliminated in Round ${nextT.round} by ${nextT.opponentName}.`;
+    return next;
+  }
+
+  nextT.log.push(`Round ${nextT.round}: Defeated ${nextT.opponentName}!`);
+  if (nextT.round >= 3) {
+    nextT.status = 'won';
+    next.cultivator.spiritStones += 600;
+    next.cultivator.contribution += 300;
+    next.tournamentRenownBonus += 0.15;
+    next.legacy.champions.push({
+      year: next.calendar.year,
+      name: next.cultivator.name,
+      bracket: nextT.bracket,
+    });
+    appendHistory(
+      next,
+      'tournament',
+      `${next.cultivator.name} claimed Champion of the Year ${next.calendar.year} Grand Martial Tournament (${nextT.bracket})!`,
+    );
+    next.lastEventMessage = 'Grand Tournament Champion! +600 Stones, +300 Contrib, +0.15 Qi vein renown.';
+  } else {
+    nextT.round = (nextT.round + 1) as 1 | 2 | 3;
+    const nextOpp = TOURNAMENT_OPPONENTS[nextT.bracket][nextT.round - 1];
+    nextT.opponentName = `${nextOpp.name} (${nextOpp.title})`;
+    nextT.opponentCP = nextOpp.cp;
+    nextT.opponentElement = nextOpp.element;
+    next.lastEventMessage = `Won Round ${nextT.round - 1}! Advancing to face ${nextT.opponentName}.`;
+  }
+  return next;
+}
+
+export function createSignatureArt(
+  input: GameState,
+  artName: string,
+  parentAId: string,
+  parentBId: string,
+): GameState {
+  if (!input.cultivator.alive) return input;
+  const minTier = input.cultivator.rootTier === 'mortal' ? 1 : 2;
+  if (input.cultivator.qiPath.tierIndex < minTier) return input;
+  if (parentAId === parentBId) return input;
+  const cleanName = artName.trim();
+  if (!cleanName) return input;
+
+  const ownedA = input.cultivator.ownedManuals.find((m) => m.id === parentAId && m.mastery === 'Perfected');
+  const ownedB = input.cultivator.ownedManuals.find((m) => m.id === parentBId && m.mastery === 'Perfected');
+  const defA = getManualDef(parentAId);
+  const defB = getManualDef(parentBId);
+  if (!ownedA || !ownedB || !defA || !defB) return input;
+
+  const next = cloneState(input);
+  const rarity = defA.multiplier >= defB.multiplier ? defA.rarity : defB.rarity;
+  const mult = Number((Math.max(defA.multiplier, defB.multiplier) + 0.35).toFixed(2));
+  const hdCost = Math.max(defA.heartDemonCost, defB.heartDemonCost);
+  const newArt: CustomSignatureArt = {
+    id: `sig_${Date.now().toString(36)}`,
+    name: cleanName,
+    slot: defA.slot ?? defB.slot ?? 'ultimate',
+    rarity,
+    element: defA.element,
+    multiplier: mult,
+    heartDemonCost: hdCost,
+    parentIds: [parentAId, parentBId],
+    creatorName: next.cultivator.name,
+  };
+
+  next.customArts.push(newArt);
+  next.legacy.lineageArts.push(newArt);
+  next.cultivator.ownedManuals.push({ id: newArt.id, mastery: 'Perfected', progress: 0 });
+  next.cultivator.equippedSlots[newArt.slot] = newArt.id;
+  appendHistory(next, 'legacy', `Created original Signature Art "${cleanName}" (${rarity}, ${mult}x) fusing ${defA.name} and ${defB.name}.`);
+  next.lastEventMessage = `Forged Signature Art "${cleanName}" (${mult}x power) and equipped it!`;
+  return next;
+}
+
+export function bondNatalArtifact(input: GameState, artifactId: string): GameState {
+  if (!input.cultivator.alive || input.natalArtifact || input.cultivator.qiPath.tierIndex < 1) return input;
+  const def = getArtifactDef(artifactId);
+  if (!def || input.cultivator.spiritStones < def.bondCost) return input;
+
+  const next = cloneState(input);
+  next.cultivator.spiritStones -= def.bondCost;
+  next.natalArtifact = { id: def.id, bondTier: next.cultivator.qiPath.tierIndex + 1 };
+  next.calendar.seasonQiRate = calcQiPerTick(next);
+  appendHistory(next, 'life', `Soul-bound the sentient natal artifact ${def.name}.`);
+  next.lastEventMessage = `Soul-bound ${def.name}! Aura scales automatically with every realm.`;
+  return next;
+}
+
+export function continueAsHeir(
+  input: GameState,
+  heirId: string,
+  nowMs = Date.now(),
+): GameState {
+  const heir = input.relationships.heirs.find((h) => h.id === heirId);
+  if (!heir) return input;
+
+  const next = cloneState(input);
+  const oldName = next.cultivator.name;
+  next.cultivator.name = heir.name;
+  next.cultivator.age = Math.max(10, heir.age);
+  next.cultivator.lifespan = REALMS_CONFIG.baseLifespan;
+  next.cultivator.isEternal = false;
+  next.cultivator.alive = true;
+  next.cultivator.deathCause = null;
+  next.cultivator.rootTier = heir.rootTier ?? 'mixed';
+  next.cultivator.rootElements = heir.elements.length > 0 ? heir.elements : ['Metal', 'Wood', 'Water'];
+  next.cultivator.qiPath = { tierIndex: 0, subRealm: Math.max(1, Math.min(10, 1 + heir.cultivationLevel)), storedQi: 0, mastered: false };
+  next.cultivator.bodyPath = { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false };
+  next.cultivator.qiReserve = 200;
+  next.cultivator.heartDemons = 0;
+  next.cultivator.pillToxicity = 0;
+  next.relationships.heirs = next.relationships.heirs.filter((h) => h.id !== heirId);
+  next.relationships.spouseId = null;
+  next.relationships.marriageType = null;
+  next.legacy.generation += 1;
+  next.calendar.actionsRemaining = next.calendar.maxActions;
+  next.calendar.seasonCreditedSeconds = 0;
+  next.calendar.lastCreditedAt = nowMs;
+  next.calendar.seasonQiRate = calcQiPerTick(next);
+  appendHistory(next, 'legacy', `Generation ${next.legacy.generation}: ${heir.name} succeeded ${oldName} and inherited the estate and manuals.`);
+  next.lastEventMessage = `Succession complete! Now playing as ${heir.name} (Generation ${next.legacy.generation}).`;
+  return next;
+}
+
+export function reincarnateSameWorld(
+  input: GameState,
+  config: CharacterCreationConfig,
+  memoryClue: string,
+  nowMs = Date.now(),
+): GameState {
+  const fresh = createInitialGameState(config, nowMs);
+  fresh.calendar.year = input.calendar.year;
+  fresh.calendar.seasonIndex = input.calendar.seasonIndex;
+  fresh.rivals = structuredClone(input.rivals);
+  fresh.historyBook = structuredClone(input.historyBook);
+  fresh.legacy = {
+    generation: input.legacy.generation + 1,
+    lineageArts: structuredClone(input.legacy.lineageArts),
+    champions: structuredClone(input.legacy.champions),
+    carriedMemory: memoryClue,
+  };
+  fresh.cultivator.spiritStones += 120;
+  fresh.cultivator.qiReserve += 180;
+  fresh.calendar.seasonQiRate = calcQiPerTick(fresh);
+  appendHistory(
+    fresh,
+    'legacy',
+    `Reincarnated as ${fresh.cultivator.name} (Generation ${fresh.legacy.generation}) in Year ${fresh.calendar.year}, carrying the memory: "${memoryClue}".`,
+  );
+  fresh.lastEventMessage = `Reincarnated in Year ${fresh.calendar.year} carrying "${memoryClue}".`;
+  return fresh;
 }

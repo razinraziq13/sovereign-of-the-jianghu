@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlchemyModal } from './components/AlchemyModal';
+import { ArtifactArtModal } from './components/ArtifactArtModal';
 import { BottomNav } from './components/BottomNav';
 import { BusinessModal } from './components/BusinessModal';
 import { CityHubScreen } from './components/CityHubScreen';
@@ -7,37 +8,54 @@ import { CreationScreen } from './components/CreationScreen';
 import { FamilyModal } from './components/FamilyModal';
 import { HistoryModal } from './components/HistoryModal';
 import { InventoryModal } from './components/InventoryModal';
+import { LegacyModal } from './components/LegacyModal';
 import { SanctuaryScreen } from './components/SanctuaryScreen';
 import { SaveModal } from './components/SaveModal';
 import { SecretRealmModal } from './components/SecretRealmModal';
 import { SkillsModal } from './components/SkillsModal';
 import { StrongholdScreen } from './components/StrongholdScreen';
 import { TopHud } from './components/TopHud';
+import { TournamentModal } from './components/TournamentModal';
+import { WarEspionageModal } from './components/WarEspionageModal';
+import { toggleAmbience } from './engine/audio';
 import { getAlignmentBand } from './engine/formulas';
 import {
   administerBusiness,
   advanceSeason,
   allocateQi,
   attemptMajorBreakthrough,
+  bondNatalArtifact,
   buyBusiness,
   buyShopItem,
+  claimWarSpoils,
   conceiveOrAdoptHeir,
+  continueAsHeir,
   courtCompanion,
   createInitialGameState,
+  createSignatureArt,
   creditPassiveQi,
+  declareSectWar,
   equipManual,
   extractExpedition,
+  fightTournamentRound,
+  formTradePact,
   foundOrganization,
   joinOrganization,
   marryCompanion,
   performAction,
   placeAuctionBid,
+  plantSpy,
   promoteRank,
   pushExpeditionStage,
   refinePill,
+  reincarnateSameWorld,
   resolveDilemma,
+  resolveWarPhase1,
+  resolveWarPhase2,
+  runEspionageMission,
   runSeclusion,
   startExpedition,
+  startTournament,
   toggleBusinessManager,
   tutorHeir,
   upgradeHall,
@@ -58,6 +76,11 @@ export default function App() {
   const [showFamily, setShowFamily] = useState(false);
   const [showAlchemy, setShowAlchemy] = useState(false);
   const [showRealms, setShowRealms] = useState(false);
+  const [showWar, setShowWar] = useState(false);
+  const [showTournament, setShowTournament] = useState(false);
+  const [showArtifactArt, setShowArtifactArt] = useState(false);
+  const [showLegacy, setShowLegacy] = useState(false);
+  const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
 
   const alignmentBand = state ? getAlignmentBand(state.cultivator.karma) : 'neutral';
@@ -156,6 +179,9 @@ export default function App() {
       <div className="app-foreground">
         <TopHud
           state={state}
+          audioOn={audioOn}
+          onToggleAudio={() => setAudioOn(toggleAmbience())}
+          onOpenLegacy={() => setShowLegacy(true)}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSave={() => setShowSave(true)}
         />
@@ -204,6 +230,7 @@ export default function App() {
             }
             onOpenAlchemy={() => setShowAlchemy(true)}
             onOpenFamily={() => setShowFamily(true)}
+            onOpenWar={() => setShowWar(true)}
           />
         )}
 
@@ -216,6 +243,7 @@ export default function App() {
             onOpenBusinesses={() => setShowBusinesses(true)}
             onOpenRealms={() => setShowRealms(true)}
             onOpenFamily={() => setShowFamily(true)}
+            onOpenTournament={() => setShowTournament(true)}
           />
         )}
 
@@ -244,6 +272,7 @@ export default function App() {
             onClose={() => setShowSkills(false)}
             onEquipManual={(manualId) => setState((prev) => (prev ? equipManual(prev, manualId) : prev))}
             onStudyManual={() => setState((prev) => (prev ? performAction(prev, 'study_manual') : prev))}
+            onOpenArtifactArt={() => setShowArtifactArt(true)}
           />
         )}
 
@@ -291,6 +320,47 @@ export default function App() {
             onStartExpedition={(realmId) => setState((prev) => (prev ? startExpedition(prev, realmId) : prev))}
             onPushStage={() => setState((prev) => (prev ? pushExpeditionStage(prev) : prev))}
             onExtract={(useTalisman) => setState((prev) => (prev ? extractExpedition(prev, useTalisman) : prev))}
+          />
+        )}
+
+        {showWar && (
+          <WarEspionageModal
+            state={state}
+            onClose={() => setShowWar(false)}
+            onPlantSpy={(orgId, method) => setState((prev) => (prev ? plantSpy(prev, orgId, method) : prev))}
+            onRunMission={(orgId, m) => setState((prev) => (prev ? runEspionageMission(prev, orgId, m) : prev))}
+            onTradePact={(orgId) => setState((prev) => (prev ? formTradePact(prev, orgId) : prev))}
+            onDeclareWar={(orgId) => setState((prev) => (prev ? declareSectWar(prev, orgId) : prev))}
+            onResolvePhase1={(f) => setState((prev) => (prev ? resolveWarPhase1(prev, f) : prev))}
+            onResolvePhase2={(t, el) => setState((prev) => (prev ? resolveWarPhase2(prev, t, el) : prev))}
+            onClaimSpoils={(mode) => setState((prev) => (prev ? claimWarSpoils(prev, mode) : prev))}
+          />
+        )}
+
+        {showTournament && (
+          <TournamentModal
+            state={state}
+            onClose={() => setShowTournament(false)}
+            onStart={() => setState((prev) => (prev ? startTournament(prev) : prev))}
+            onFightRound={(el) => setState((prev) => (prev ? fightTournamentRound(prev, el) : prev))}
+          />
+        )}
+
+        {showArtifactArt && (
+          <ArtifactArtModal
+            state={state}
+            onClose={() => setShowArtifactArt(false)}
+            onBondArtifact={(id) => setState((prev) => (prev ? bondNatalArtifact(prev, id) : prev))}
+            onCreateArt={(name, a, b) => setState((prev) => (prev ? createSignatureArt(prev, name, a, b) : prev))}
+          />
+        )}
+
+        {showLegacy && (
+          <LegacyModal
+            state={state}
+            onClose={() => setShowLegacy(false)}
+            onContinueAsHeir={(id) => setState((prev) => (prev ? continueAsHeir(prev, id, Date.now()) : prev))}
+            onReincarnate={(cfg, clue) => setState((prev) => (prev ? reincarnateSameWorld(prev, cfg, clue, Date.now()) : prev))}
           />
         )}
 

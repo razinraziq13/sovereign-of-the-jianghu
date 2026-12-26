@@ -11,13 +11,17 @@ export function buildDefaultRivals(): RivalOrgState[] {
     spiritVeins: org.regionTier,
     attitude: org.alignment === 'righteous' ? 10 : org.alignment === 'demonic' ? -15 : 0,
     nonAggressionSeasons: 0,
+    arrayDisabled: false,
+    discordSeasons: 0,
+    vassalized: false,
+    tradePact: false,
     lastAction: 'Consolidating territory.',
   }));
 }
 
-export function hydrateV2State(raw: Record<string, unknown>): GameState {
+export function hydrateV3State(raw: Record<string, unknown>): GameState {
   const s = raw as unknown as GameState;
-  s.version = 2;
+  s.version = 3;
   if (typeof s.cultivator.rumors !== 'number') {
     s.cultivator.rumors = 0;
   }
@@ -34,6 +38,27 @@ export function hydrateV2State(raw: Record<string, unknown>): GameState {
   }
   if (!Array.isArray(s.rivals) || s.rivals.length === 0) {
     s.rivals = buildDefaultRivals();
+  } else {
+    for (const rv of s.rivals) {
+      if (typeof rv.arrayDisabled !== 'boolean') rv.arrayDisabled = false;
+      if (typeof rv.discordSeasons !== 'number') rv.discordSeasons = 0;
+      if (typeof rv.vassalized !== 'boolean') rv.vassalized = false;
+      if (typeof rv.tradePact !== 'boolean') rv.tradePact = false;
+    }
+  }
+  if (!Array.isArray(s.spies)) s.spies = [];
+  if (s.activeWar === undefined) s.activeWar = null;
+  if (s.tournament === undefined) s.tournament = null;
+  if (!Array.isArray(s.customArts)) s.customArts = [];
+  if (s.natalArtifact === undefined) s.natalArtifact = null;
+  if (typeof s.tournamentRenownBonus !== 'number') s.tournamentRenownBonus = 0;
+  if (!s.legacy) {
+    s.legacy = {
+      generation: 1,
+      lineageArts: [],
+      champions: [],
+      carriedMemory: null,
+    };
   }
   if (!s.auction) {
     s.auction = {
@@ -82,7 +107,7 @@ export function hydrateV2State(raw: Record<string, unknown>): GameState {
 export function serializeSave(state: GameState, nowMs = Date.now()): string {
   const envelope: SaveEnvelope = {
     schema: 'sovereign-of-the-jianghu',
-    version: 2,
+    version: 3,
     savedAt: nowMs,
     state,
   };
@@ -94,7 +119,7 @@ export function deserializeSave(raw: string): GameState {
   if (
     !parsed ||
     parsed.schema !== 'sovereign-of-the-jianghu' ||
-    (parsed.version !== 1 && parsed.version !== 2) ||
+    (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) ||
     !parsed.state ||
     !parsed.state.cultivator ||
     !parsed.state.stronghold ||
@@ -102,7 +127,7 @@ export function deserializeSave(raw: string): GameState {
   ) {
     throw new Error('Invalid save file format or unsupported schema version.');
   }
-  return hydrateV2State(structuredClone(parsed.state) as unknown as Record<string, unknown>);
+  return hydrateV3State(structuredClone(parsed.state) as unknown as Record<string, unknown>);
 }
 
 export function saveToLocalStorage(state: GameState): void {

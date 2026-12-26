@@ -29,6 +29,7 @@ interface StrongholdScreenProps {
   onRunSeclusion: (seasons: number, stewardName: string) => void;
   onOpenAlchemy: () => void;
   onOpenFamily: () => void;
+  onOpenWar: () => void;
 }
 
 const HALL_PINS: Array<{
@@ -42,8 +43,8 @@ const HALL_PINS: Array<{
   { id: 'scripture_library', hanzi: '藏经阁', left: '72%', top: '34%', icon: BookOpen },
   { id: 'alchemy_hall', hanzi: '炼丹房', left: '53%', top: '54%', icon: FlaskConical },
   { id: 'forging_pavilion', hanzi: '炼器阁', left: '34%', top: '28%', icon: Hammer },
-  { id: 'treasury_vault', hanzi: '藏宝阁', left: '28%', top: '76%', icon: Coins },
-  { id: 'mountain_array', hanzi: '护山大阵', left: '75%', top: '73%', icon: Shield },
+  { id: 'treasury_vault', hanzi: '藏宝阁', left: '21%', top: '78%', icon: Coins },
+  { id: 'mountain_array', hanzi: '护山大阵', left: '78%', top: '68%', icon: Shield },
 ];
 
 const ELDER_PREVIEW = [
@@ -64,6 +65,7 @@ export function StrongholdScreen({
   onRunSeclusion,
   onOpenAlchemy,
   onOpenFamily,
+  onOpenWar,
 }: StrongholdScreenProps) {
   const { cultivator, stronghold } = state;
   const [selectedHall, setSelectedHall] = useState<HallId | null>(null);
@@ -156,7 +158,7 @@ export function StrongholdScreen({
           <button
             type="button"
             className="map-pin"
-            style={{ left: '51%', top: '80%' }}
+            style={{ left: '54%', top: '86%' }}
             onClick={onOpenFamily}
           >
             <span className="map-pin-plate">
@@ -164,6 +166,20 @@ export function StrongholdScreen({
               <span>Family & Heirs</span>
             </span>
             <span className="map-pin-sub">家眷</span>
+          </button>
+
+          {/* War & Espionage pin */}
+          <button
+            type="button"
+            className="map-pin"
+            style={{ left: '37%', top: '42%' }}
+            onClick={onOpenWar}
+          >
+            <span className="map-pin-plate">
+              <Swords size={14} color="var(--border-bright)" />
+              <span>War & Spies</span>
+            </span>
+            <span className="map-pin-sub">宗门战</span>
           </button>
         </div>
       </div>

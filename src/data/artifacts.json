@@ -1,0 +1,46 @@
+{
+  "artifacts": [
+    {
+      "id": "qingyun_sword",
+      "name": "Qingyun Spirit Sword",
+      "hanzi": "青云灵剑",
+      "alignment": "righteous",
+      "bondCost": 400,
+      "combatBonusPerTier": 0.08,
+      "qiRateBonusPerTier": 0.04,
+      "description": "A resonant mountain-jade blade whose sword hum sharpens with every Qi realm crossed."
+    },
+    {
+      "id": "soul_cauldron",
+      "name": "Myriad-Soul Cauldron",
+      "hanzi": "万灵鼎",
+      "alignment": "neutral",
+      "bondCost": 400,
+      "combatBonusPerTier": 0.04,
+      "qiRateBonusPerTier": 0.08,
+      "description": "A bronze tripod inscribed with ancient constellations that condenses ambient Qi."
+    },
+    {
+      "id": "demon_banner",
+      "name": "Crimson Sovereign Banner",
+      "hanzi": "赤皇幡",
+      "alignment": "demonic",
+      "bondCost": 400,
+      "combatBonusPerTier": 0.11,
+      "qiRateBonusPerTier": 0.03,
+      "description": "A war banner steeped in battlefield intent, granting fierce might at the cost of restless focus."
+    }
+  ],
+  "tournamentOpponents": {
+    "youth": [
+      { "name": "Lin Hao", "title": "Outer Sword Disciple", "cp": 180, "element": "Wood" },
+      { "name": "Su Mei", "title": "Lotus Bell Initiate", "cp": 310, "element": "Water" },
+      { "name": "Gu Feng", "title": "Qiyun Youth Prodigy", "cp": 480, "element": "Metal" }
+    ],
+    "sovereign": [
+      { "name": "Elder Tie", "title": "Black Tide Captain", "cp": 1400, "element": "Earth" },
+      { "name": "Mistress Bai", "title": "Viper Valley Envoy", "cp": 3200, "element": "Fire" },
+      { "name": "Sword Sovereign Qing", "title": "Azure Peak Champion", "cp": 7200, "element": "Metal" }
+    ]
+  }
+}

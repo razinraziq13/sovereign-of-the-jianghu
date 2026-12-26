@@ -159,7 +159,7 @@ describe('Phase 2 (V2 Deep Sandbox)', () => {
       state: legacyState,
     });
     const migrated = deserializeSave(raw);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(Array.isArray(migrated.businesses)).toBe(true);
     expect(migrated.rivals.length).toBe(8);
     expect(migrated.auction.lots.length).toBe(3);

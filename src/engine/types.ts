@@ -237,7 +237,19 @@ export interface HistoryEntry {
   year: number;
   season: Season;
   age: number;
-  category: 'life' | 'breakthrough' | 'dilemma' | 'organization' | 'economy' | 'seclusion' | 'family' | 'expedition' | 'rival';
+  category:
+    | 'life'
+    | 'breakthrough'
+    | 'dilemma'
+    | 'organization'
+    | 'economy'
+    | 'seclusion'
+    | 'family'
+    | 'expedition'
+    | 'rival'
+    | 'war'
+    | 'tournament'
+    | 'legacy';
   summary: string;
   faction?: string;
 }
@@ -320,7 +332,77 @@ export interface RivalOrgState {
   spiritVeins: number;
   attitude: number; // -100..100 toward player
   nonAggressionSeasons: number;
+  arrayDisabled: boolean;
+  discordSeasons: number;
+  vassalized: boolean;
+  tradePact: boolean;
   lastAction: string;
+}
+
+export interface SpyRecord {
+  orgId: string;
+  method: 'disciple' | 'insider';
+  cover: number; // 0..100
+  active: boolean;
+}
+
+export type FormationKind = 'flying_sword' | 'iron_wall' | 'shadow_ambush';
+
+export interface ActiveWarState {
+  targetOrgId: string;
+  phase: 1 | 2 | 3 | 'finished';
+  phase1Formation: FormationKind | null;
+  enemyFormation: FormationKind;
+  phase1Score: number;
+  phase2Score: number;
+  won: boolean | null;
+  summaryLog: string[];
+}
+
+export interface TournamentState {
+  year: number;
+  bracket: 'youth' | 'sovereign';
+  round: 1 | 2 | 3;
+  status: 'idle' | 'active' | 'won' | 'eliminated';
+  opponentName: string;
+  opponentCP: number;
+  opponentElement: ElementId;
+  log: string[];
+}
+
+export interface CustomSignatureArt {
+  id: string;
+  name: string;
+  slot: TechniqueSlot;
+  rarity: ManualRarity;
+  element: ElementId;
+  multiplier: number;
+  heartDemonCost: number;
+  parentIds: [string, string];
+  creatorName: string;
+}
+
+export interface NatalArtifactDef {
+  id: string;
+  name: string;
+  hanzi: string;
+  alignment: AlignmentBand;
+  bondCost: number;
+  combatBonusPerTier: number;
+  qiRateBonusPerTier: number;
+  description: string;
+}
+
+export interface NatalArtifactState {
+  id: string;
+  bondTier: number;
+}
+
+export interface LegacyState {
+  generation: number;
+  lineageArts: CustomSignatureArt[];
+  champions: Array<{ year: number; name: string; bracket: string }>;
+  carriedMemory: string | null;
 }
 
 export interface AuctionLot {
@@ -380,13 +462,20 @@ export interface AlchemyRecipeDef {
 }
 
 export interface GameState {
-  version: 2;
+  version: 3;
   cultivator: CultivatorState;
   stronghold: StrongholdState;
   calendar: CalendarState;
   businesses: OwnedBusiness[];
   relationships: RelationshipsState;
   rivals: RivalOrgState[];
+  spies: SpyRecord[];
+  activeWar: ActiveWarState | null;
+  tournament: TournamentState | null;
+  customArts: CustomSignatureArt[];
+  natalArtifact: NatalArtifactState | null;
+  tournamentRenownBonus: number;
+  legacy: LegacyState;
   auction: AuctionState;
   activeExpedition: ExpeditionState | null;
   historyBook: HistoryEntry[];
@@ -395,7 +484,7 @@ export interface GameState {
 
 export interface SaveEnvelope {
   schema: 'sovereign-of-the-jianghu';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   savedAt: number;
   state: GameState;
 }

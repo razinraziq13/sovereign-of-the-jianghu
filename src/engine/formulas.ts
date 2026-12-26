@@ -2,6 +2,8 @@ import {
   BASE_QI_TICK,
   FACTIONS_CONFIG,
   REALMS_CONFIG,
+  ROOTS_CONFIG,
+  getArtifactDef,
   getBusinessDef,
   getFateTrait,
   getManualDef,
@@ -12,6 +14,7 @@ import type {
   AgeStage,
   AlignmentBand,
   CultivatorState,
+  ElementId,
   GameState,
   PathProgress,
 } from './types';
@@ -74,7 +77,11 @@ export function calcQiPerTick(state: GameState): number {
   const heartMethod = state.cultivator.equippedHeartMethodId
     ? getManualDef(state.cultivator.equippedHeartMethodId)
     : undefined;
-  const veinBonus = trait.qiVeinBonus + (heartMethod?.qiRateBonus ?? 0);
+  const veinBonus =
+    trait.qiVeinBonus +
+    (heartMethod?.qiRateBonus ?? 0) +
+    (state.tournamentRenownBonus ?? 0) +
+    (getArtifactDef(state.natalArtifact?.id)?.qiRateBonusPerTier ?? 0) * (state.cultivator.qiPath.tierIndex + 1);
   const pillBonus = state.cultivator.pillToxicity >= 80 ? -0.15 : 0;
   const dualCultMult = state.relationships?.marriageType === 'love' && state.relationships.spouseId ? 1.4 : 1.0;
   return Number((BASE_QI_TICK * root.qiMultiplier * (1 + 0.25 * chamberLevel + veinBonus + pillBonus) * dualCultMult).toFixed(2));
@@ -141,10 +148,25 @@ export function calcBreakthroughBreakdown(
   };
 }
 
-export function calcTechniqueMultiplier(cultivator: CultivatorState): number {
+export function calcElementMultiplier(attacker: ElementId, defender: ElementId): number {
+  const entry = ROOTS_CONFIG.counterWheel[attacker];
+  if (!entry) return 1.0;
+  if (entry.counters === defender) return 1.25;
+  if (entry.resistedBy === defender) return 0.85;
+  return 1.0;
+}
+
+export function calcTechniqueMultiplier(
+  cultivator: CultivatorState,
+  customArts: Array<{ id: string; multiplier: number }> = [],
+): number {
   const slotIds = Object.values(cultivator.equippedSlots).filter((id): id is string => Boolean(id));
   if (slotIds.length === 0) return 1.0;
-  const mults = slotIds.map((id) => getManualDef(id)?.multiplier ?? 1.0);
+  const mults = slotIds.map((id) => {
+    const std = getManualDef(id)?.multiplier;
+    if (std !== undefined) return std;
+    return customArts.find((a) => a.id === id)?.multiplier ?? 1.0;
+  });
   const avg = mults.reduce((sum, m) => sum + m, 0) / mults.length;
   return Number(avg.toFixed(2));
 }
@@ -154,7 +176,7 @@ export function calcCombatRating(state: GameState): number {
   const trait = getFateTrait(cultivator.fateTraitId);
   const cpQi = calcPathCombatPower(cultivator.qiPath);
   const cpBody = calcPathCombatPower(cultivator.bodyPath);
-  const techMult = calcTechniqueMultiplier(cultivator);
+  const techMult = calcTechniqueMultiplier(cultivator, state.customArts ?? []);
   const elementMult = 1.0;
   const variantBonus = cultivator.rootTier === 'variant' ? 0.15 : 0;
   const forgeBonus = stronghold.halls.forging_pavilion * 0.04;
@@ -163,7 +185,9 @@ export function calcCombatRating(state: GameState): number {
   )
     ? 0.08
     : 0;
-  const daoBonus = (trait.daoCombatBonus ?? 0) + variantBonus + forgeBonus + businessForgeBonus;
+  const artifactBonus =
+    (getArtifactDef(state.natalArtifact?.id)?.combatBonusPerTier ?? 0) * (cultivator.qiPath.tierIndex + 1);
+  const daoBonus = (trait.daoCombatBonus ?? 0) + variantBonus + forgeBonus + businessForgeBonus + artifactBonus;
   return Math.round((cpQi + 0.6 * cpBody) * techMult * elementMult * (1 + daoBonus));
 }
 
@@ -186,6 +210,10 @@ export function calcSeasonalIncome(state: GameState): number {
     const operating = owned.hasManager || owned.administeredThisSeason;
     const costs = def.upkeep + (owned.hasManager ? def.managerWage : 0);
     income += (operating ? def.baseProfit * owned.level : 0) - costs;
+  }
+  for (const rv of state.rivals ?? []) {
+    if (rv.tradePact) income += 25;
+    if (rv.vassalized) income += Math.round((40 + rv.spiritVeins * 25) * 0.25);
   }
   return income;
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Backpack, Building2, Coins, Compass, Eye, Gavel, Heart, Lock, Store, Users, X } from 'lucide-react';
+import { Backpack, Building2, Coins, Compass, Eye, Gavel, Heart, Lock, Store, Trophy, Users, X } from 'lucide-react';
 import { FACTIONS_CONFIG, MANUALS_CONFIG, getArchetype, getItemDef, getManualDef } from '../engine/data';
 import { formatNumber } from '../engine/formulas';
 import type { GameState, ShopId } from '../engine/types';
@@ -12,27 +12,29 @@ interface CityHubScreenProps {
   onOpenBusinesses: () => void;
   onOpenRealms: () => void;
   onOpenFamily: () => void;
+  onOpenTournament: () => void;
 }
 
 type HubModal = ShopId | 'factions' | null;
 
 const CITY_PINS: Array<{
-  id: ShopId | 'factions' | 'satchel' | 'businesses' | 'realms' | 'family';
+  id: ShopId | 'factions' | 'satchel' | 'businesses' | 'realms' | 'family' | 'tournament';
   label: string;
   hanzi: string;
   left: string;
   top: string;
   icon: typeof Store;
 }> = [
-  { id: 'city_shop', label: 'City Shop', hanzi: '坊市', left: '22%', top: '34%', icon: Store },
-  { id: 'businesses', label: 'Businesses (8)', hanzi: '商号', left: '36%', top: '52%', icon: Building2 },
-  { id: 'sect_pavilion', label: 'Treasure Pavilion', hanzi: '藏宝阁', left: '52%', top: '22%', icon: Coins },
-  { id: 'seasonal_auction', label: 'Seasonal Auction', hanzi: '拍卖行', left: '74%', top: '38%', icon: Gavel },
-  { id: 'realms', label: 'Secret Realms', hanzi: '秘境', left: '78%', top: '64%', icon: Compass },
-  { id: 'black_market', label: 'Black Market', hanzi: '黑市', left: '19%', top: '68%', icon: Eye },
-  { id: 'factions', label: 'Rival Sects (8)', hanzi: '江湖势力', left: '49%', top: '76%', icon: Users },
-  { id: 'family', label: 'Dao Companions', hanzi: '姻缘', left: '63%', top: '56%', icon: Heart },
-  { id: 'satchel', label: 'Satchel', hanzi: '行囊', left: '34%', top: '78%', icon: Backpack },
+  { id: 'city_shop', label: 'City Shop', hanzi: '坊市', left: '20%', top: '34%', icon: Store },
+  { id: 'businesses', label: 'Businesses (8)', hanzi: '商号', left: '37%', top: '50%', icon: Building2 },
+  { id: 'sect_pavilion', label: 'Treasure Pavilion', hanzi: '藏宝阁', left: '46%', top: '18%', icon: Coins },
+  { id: 'tournament', label: 'Grand Tournament', hanzi: '论剑大会', left: '76%', top: '24%', icon: Trophy },
+  { id: 'seasonal_auction', label: 'Seasonal Auction', hanzi: '拍卖行', left: '76%', top: '42%', icon: Gavel },
+  { id: 'realms', label: 'Secret Realms', hanzi: '秘境', left: '79%', top: '63%', icon: Compass },
+  { id: 'black_market', label: 'Black Market', hanzi: '黑市', left: '16%', top: '62%', icon: Eye },
+  { id: 'factions', label: 'Rival Sects (8)', hanzi: '江湖势力', left: '53%', top: '76%', icon: Users },
+  { id: 'family', label: 'Dao Companions', hanzi: '姻缘', left: '62%', top: '56%', icon: Heart },
+  { id: 'satchel', label: 'Satchel', hanzi: '行囊', left: '26%', top: '80%', icon: Backpack },
 ];
 
 export function CityHubScreen({
@@ -43,6 +45,7 @@ export function CityHubScreen({
   onOpenBusinesses,
   onOpenRealms,
   onOpenFamily,
+  onOpenTournament,
 }: CityHubScreenProps) {
   const [modal, setModal] = useState<HubModal>(null);
   const { cultivator, stronghold, auction, rivals } = state;
@@ -71,6 +74,7 @@ export function CityHubScreen({
                 else if (pin.id === 'businesses') onOpenBusinesses();
                 else if (pin.id === 'realms') onOpenRealms();
                 else if (pin.id === 'family') onOpenFamily();
+                else if (pin.id === 'tournament') onOpenTournament();
                 else setModal(pin.id);
               }}
             >

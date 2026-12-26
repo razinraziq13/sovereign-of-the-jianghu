@@ -7,6 +7,7 @@ import eventsJson from '../data/events.json';
 import businessesJson from '../data/businesses.json';
 import companionsJson from '../data/companions.json';
 import secretRealmsJson from '../data/secretRealms.json';
+import artifactsJson from '../data/artifacts.json';
 import type {
   AlchemyRecipeDef,
   BusinessDef,
@@ -19,6 +20,7 @@ import type {
   ItemDef,
   ManualDef,
   ManualRarity,
+  NatalArtifactDef,
   OrgArchetypeDef,
   OrgArchetypeId,
   RealmDef,
@@ -78,8 +80,18 @@ export const BUSINESSES: BusinessDef[] = businessesJson.businesses as BusinessDe
 export const COMPANIONS: CompanionDef[] = companionsJson.companions as CompanionDef[];
 export const SECRET_REALMS: SecretRealmDef[] = secretRealmsJson.secretRealms as SecretRealmDef[];
 export const ALCHEMY_RECIPES: AlchemyRecipeDef[] = MANUALS_CONFIG.recipes;
+export const NATAL_ARTIFACTS: NatalArtifactDef[] = artifactsJson.artifacts as NatalArtifactDef[];
+export const TOURNAMENT_OPPONENTS = artifactsJson.tournamentOpponents as {
+  youth: Array<{ name: string; title: string; cp: number; element: ElementId }>;
+  sovereign: Array<{ name: string; title: string; cp: number; element: ElementId }>;
+};
 
 export const DILEMMAS: DilemmaDef[] = eventsJson.dilemmas as DilemmaDef[];
+
+export function getArtifactDef(id: string | null | undefined): NatalArtifactDef | undefined {
+  if (!id) return undefined;
+  return NATAL_ARTIFACTS.find((a) => a.id === id);
+}
 
 export function getBusinessDef(id: string): BusinessDef | undefined {
   return BUSINESSES.find((b) => b.id === id);
