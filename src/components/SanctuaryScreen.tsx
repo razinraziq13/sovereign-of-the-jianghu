@@ -43,7 +43,17 @@ interface SanctuaryScreenProps {
   onOpenRealms: () => void;
 }
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function StageArc({ level }: { level: number }) {
+  return (
+    <g aria-hidden="true">
+      {Array.from({length: 10}, (_, i) => (
+        <rect key={i} x="108" y="17" width="8" height="8" rx="1"
+          transform={`rotate(${(i - 4.5) * 13} 112 112) rotate(45 112 21)`}
+          stroke="#f3d799" fill={i < level ? '#ffe3a0' : '#102823'} />
+      ))}
+    </g>
+  );
+}
 
 export function SanctuaryScreen({
   state,
@@ -83,8 +93,8 @@ export function SanctuaryScreen({
   const qiDashOffset = circumference * (1 - qiPct / 100);
   const bodyDashOffset = circumference * (1 - bodyPct / 100);
 
-  const qiRealmTitle = `${getRealm(cultivator.qiPath.tierIndex).qiName} · Stage ${ROMAN[cultivator.qiPath.subRealm - 1]}`;
-  const bodyRealmTitle = `${getRealm(cultivator.bodyPath.tierIndex).bodyName} · Stage ${ROMAN[cultivator.bodyPath.subRealm - 1]}`;
+  const qiRealmTitle = `${getRealm(cultivator.qiPath.tierIndex).qiName} ${cultivator.qiPath.subRealm}`;
+  const bodyRealmTitle = `${getRealm(cultivator.bodyPath.tierIndex).bodyName} ${cultivator.bodyPath.subRealm}`;
 
   return (
     <section className="scenic-stage">
@@ -125,6 +135,7 @@ export function SanctuaryScreen({
                 strokeLinecap="round"
                 transform="rotate(-90 112 112)"
               />
+              <StageArc level={cultivator.qiPath.subRealm} />
             </svg>
             <div className="medallion-art">
               <svg viewBox="0 0 120 120" width="116" height="116" aria-hidden="true">
@@ -265,6 +276,7 @@ export function SanctuaryScreen({
                 strokeLinecap="round"
                 transform="rotate(-90 112 112)"
               />
+              <StageArc level={cultivator.bodyPath.subRealm} />
             </svg>
             <div className="medallion-art">
               {/* Golden Meridian Silhouette SVG */}
@@ -301,7 +313,7 @@ export function SanctuaryScreen({
           </button>
 
           <div className="medallion-meta-pill">
-            <span>Body Bonus: +{breakdown.bodyBonus}% odds</span>
+            <span>{bodyPct.toFixed(0)}% · +{breakdown.bodyBonus}% odds</span>
           </div>
         </div>
       </div>

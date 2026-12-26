@@ -1,3 +1,4 @@
+import { useDialogFocus } from './components/useDialogFocus';
 import { useEffect, useState } from 'react';
 import { AlchemyModal } from './components/AlchemyModal';
 import { ArtifactArtModal } from './components/ArtifactArtModal';
@@ -65,7 +66,8 @@ import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './e
 import type { CharacterCreationConfig, GameState, ScreenId } from './engine/types';
 
 export default function App() {
-  const [savedBoot] = useState<GameState | null>(() => loadFromLocalStorage());
+  useDialogFocus();
+  const [savedBoot, setSavedBoot] = useState<GameState | null>(() => loadFromLocalStorage());
   const [state, setState] = useState<GameState | null>(null);
   const [screen, setScreen] = useState<ScreenId>('sanctuary');
   const [showSave, setShowSave] = useState(false);
@@ -135,6 +137,7 @@ export default function App() {
 
   const handleResetNewLife = () => {
     clearLocalStorage();
+    setSavedBoot(null);
     setShowSave(false);
     setState(null);
     setOfflineNotice(null);
@@ -151,10 +154,10 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="app-shell">
+      <div className="app-shell opening">
         <div
           className="panorama-backdrop"
-          style={{ backgroundImage: `url('assets/panoramas/sanctuary.jpg')` }}
+          style={{ backgroundImage: `url('assets/panoramas/dawn.png')` }}
         />
         <div className="panorama-vignette" />
         <div className="app-foreground">
@@ -253,6 +256,7 @@ export default function App() {
           inventoryOpen={showInventory}
           onSelectScreen={(s) => {
             setScreen(s);
+            window.scrollTo(0, 0);
             setShowSkills(false);
             setShowInventory(false);
           }}
