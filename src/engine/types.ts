@@ -1,0 +1,283 @@
+export type Gender = 'male' | 'female';
+export type AgeStage = 'child' | 'youth' | 'grandmaster';
+export type FacialMark = 'unmarked' | 'scar' | 'dao';
+export type HairStyle = 'wild' | 'noble' | 'ascetic';
+export type RobePalette = 'ivory_jade' | 'ink_bronze' | 'crimson_obsidian';
+
+export type AlignmentBand = 'righteous' | 'neutral' | 'demonic';
+export type Season = 'Spring' | 'Summer' | 'Autumn' | 'Winter';
+export type ScreenId = 'sanctuary' | 'stronghold' | 'city';
+
+export type RootTierId = 'mortal' | 'mixed' | 'dual' | 'heavenly' | 'variant';
+export type ElementId = 'Metal' | 'Wood' | 'Earth' | 'Water' | 'Fire';
+export type VariantId = 'lightning' | 'ice' | 'sword' | 'blood';
+
+export type OrgArchetypeId = 'clan' | 'sect' | 'cult' | 'gang';
+export type HallId =
+  | 'meditation_pavilion'
+  | 'scripture_library'
+  | 'alchemy_hall'
+  | 'forging_pavilion'
+  | 'mountain_array'
+  | 'treasury_vault';
+
+export type TechniqueSlot = 'qi_strike' | 'footwork' | 'body_art' | 'ultimate';
+export type ManualRarity = 'Mortal' | 'Earth' | 'Heaven' | 'Immortal' | 'Forbidden';
+export type ManualMastery = 'Beginner' | 'Proficient' | 'Perfected';
+export type ShopId = 'city_shop' | 'sect_pavilion' | 'seasonal_auction' | 'black_market';
+
+export interface RealmDef {
+  id: string;
+  tier: number;
+  qiName: string;
+  bodyName: string;
+  qiReq: number;
+  lifespanBonus: number;
+  isEternal: boolean;
+  baseCP: number;
+  baseOdds: number;
+  description: string;
+}
+
+export interface RootTierDef {
+  id: RootTierId;
+  name: string;
+  qiMultiplier: number;
+  elementCount: number;
+  elementComposition: string;
+  strength: string;
+  drawback: string;
+  distinctiveChoice: string;
+}
+
+export interface VariantDef {
+  id: VariantId;
+  name: string;
+  bonus: string;
+  drawback: string;
+  counters: ElementId[];
+  resistedBy: ElementId[];
+  duelHeartDemonCost: number;
+}
+
+export interface FateTraitDef {
+  id: string;
+  name: string;
+  summary: string;
+  effectLabel: string;
+  startingSpiritStones: number;
+  startingKarma: number;
+  startingHeartDemons: number;
+  qiVeinBonus: number;
+  comprehensionBonus?: number;
+  daoCombatBonus?: number;
+  incomeBonus?: number;
+  heartDemonDecay?: number;
+  manualId: string;
+  startingItemId?: string;
+}
+
+export interface OrgArchetypeDef {
+  id: OrgArchetypeId;
+  name: string;
+  hanzi: string;
+  focus: string;
+  succession: string;
+  ranks: string[];
+  beyondRank: string;
+}
+
+export interface RivalOrgDef {
+  id: string;
+  name: string;
+  archetype: OrgArchetypeId;
+  alignment: AlignmentBand;
+  karmaBaseline: number;
+  leader: string;
+  focus: string;
+  regionTier: number;
+  joinMinKarma: number;
+  joinMaxKarma: number;
+}
+
+export interface HallDef {
+  id: HallId;
+  name: string;
+  maxLevel: number;
+  role: string;
+}
+
+export interface ManualDef {
+  id: string;
+  name: string;
+  category: 'heart_method' | 'combat' | 'craft' | 'forbidden';
+  slot: TechniqueSlot | null;
+  rarity: ManualRarity;
+  element: ElementId;
+  multiplier: number;
+  qiRateBonus: number;
+  heartDemonCost: number;
+  description: string;
+}
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  kind: 'pill' | 'herb' | 'talisman';
+  pillGrade: string;
+  toxicity: number;
+  effect: {
+    type: 'qi_reserve' | 'breakthrough_bonus' | 'heart_demon' | 'purge_toxicity' | 'lifespan';
+    amount: number;
+  };
+  description: string;
+}
+
+export interface ShopListing {
+  kind: 'item' | 'manual';
+  refId: string;
+  price: number;
+  contributionCost?: number;
+}
+
+export interface ShopDef {
+  id: ShopId;
+  name: string;
+  tierLabel: string;
+  requiresOrg: boolean;
+  requiresDarkKarma: boolean;
+  listings: ShopListing[];
+}
+
+export interface DilemmaEffects {
+  spiritStones?: number;
+  karma?: number;
+  qiReserve?: number;
+  heartDemons?: number;
+  contribution?: number;
+  itemId?: string;
+  manualId?: string;
+}
+
+export interface DilemmaChoice {
+  label: string;
+  summary: string;
+  effects: DilemmaEffects;
+  requiresMinSpiritStones?: number;
+  historyNote: string;
+}
+
+export interface DilemmaDef {
+  id: string;
+  title: string;
+  stage: 'child' | 'apprentice' | 'adult';
+  prompt: string;
+  defaultChoiceIndex: number;
+  choices: DilemmaChoice[];
+}
+
+export interface PathProgress {
+  tierIndex: number; // 0..6
+  subRealm: number; // 1..10
+  storedQi: number; // progress toward next step (or 10th share for crossing)
+  mastered: boolean; // true at tier 6, subRealm 10 once 10th share fills
+}
+
+export interface ManualOwned {
+  id: string;
+  mastery: ManualMastery;
+  progress: number; // 0..100 within current mastery tier
+}
+
+export interface CultivatorState {
+  id: string;
+  name: string;
+  gender: Gender;
+  hairStyle: HairStyle;
+  facialMark: FacialMark;
+  robePalette: RobePalette;
+  age: number;
+  lifespan: number;
+  isEternal: boolean;
+  rootTier: RootTierId;
+  rootElements: ElementId[];
+  rootVariant: VariantId | null;
+  fateTraitId: string;
+  karma: number; // -100..100
+  heartDemons: number; // 0..100
+  pillToxicity: number; // 0..100
+  spiritStones: number;
+  contribution: number;
+  qiPath: PathProgress;
+  bodyPath: PathProgress;
+  qiReserve: number;
+  pendingBreakthroughBonus: number;
+  ownedManuals: ManualOwned[];
+  equippedHeartMethodId: string | null;
+  equippedSlots: Record<TechniqueSlot, string | null>;
+  inventory: Record<string, number>;
+  alive: boolean;
+  deathCause: string | null;
+}
+
+export interface StrongholdState {
+  orgId: string | null;
+  orgName: string | null;
+  archetype: OrgArchetypeId | null;
+  isFounder: boolean;
+  rank: number; // 1..10 (11 = Supreme Ancestor)
+  halls: Record<HallId, number>;
+  stewardName: string;
+  seclusionSpendingLimit: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  year: number;
+  season: Season;
+  age: number;
+  category: 'life' | 'breakthrough' | 'dilemma' | 'organization' | 'economy' | 'seclusion';
+  summary: string;
+  faction?: string;
+}
+
+export interface CalendarState {
+  year: number;
+  seasonIndex: number; // 0 Spring, 1 Summer, 2 Autumn, 3 Winter
+  actionsRemaining: number;
+  maxActions: number;
+  seasonQiRate: number; // fixed Qi/sec for the current season
+  seasonCreditedSeconds: number; // 0..600
+  lastCreditedAt: number; // epoch ms
+  activeDilemmaId: string;
+  dilemmaResolvedChoice: number | null;
+  seenDilemmaIds: string[];
+}
+
+export interface GameState {
+  version: 1;
+  cultivator: CultivatorState;
+  stronghold: StrongholdState;
+  calendar: CalendarState;
+  historyBook: HistoryEntry[];
+  lastEventMessage: string | null;
+}
+
+export interface SaveEnvelope {
+  schema: 'sovereign-of-the-jianghu';
+  version: 1;
+  savedAt: number;
+  state: GameState;
+}
+
+export interface CharacterCreationConfig {
+  name: string;
+  gender: Gender;
+  hairStyle: HairStyle;
+  facialMark: FacialMark;
+  robePalette: RobePalette;
+  rootTier: RootTierId;
+  rootElements: ElementId[];
+  rootVariant: VariantId | null;
+  fateTraitId: string;
+}

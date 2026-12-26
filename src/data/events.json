@@ -1,0 +1,170 @@
+{
+  "dilemmas": [
+    {
+      "id": "awakening_chores",
+      "title": "Morning Courtyard Duties",
+      "stage": "child",
+      "prompt": "The village steward offers you a quiet hour by the medicine drying racks or extra firewood haulage before dusk.",
+      "defaultChoiceIndex": 0,
+      "choices": [
+        {
+          "label": "Sort the spirit herbs carefully",
+          "summary": "+40 Spirit Stones, +5 Karma, +40 Qi Reserve.",
+          "effects": { "spiritStones": 40, "karma": 5, "qiReserve": 40, "contribution": 10 },
+          "historyNote": "Sorted the morning herb racks with steady hands and won the steward's quiet praise."
+        },
+        {
+          "label": "Sneak into the outer library",
+          "summary": "+110 Qi Reserve, -5 Karma, +2 Heart Demons.",
+          "effects": { "qiReserve": 110, "karma": -5, "heartDemons": 2 },
+          "historyNote": "Read dusty margin notes inside the outer library before the lantern keeper noticed."
+        }
+      ]
+    },
+    {
+      "id": "stray_peddler",
+      "title": "The Rain-Soaked Peddler",
+      "stage": "child",
+      "prompt": "A traveling apothecary drops a cracked jade vial near the Qinghe stone bridge while hurrying before curfew.",
+      "defaultChoiceIndex": 0,
+      "choices": [
+        {
+          "label": "Return the vial untouched",
+          "summary": "+10 Karma, +30 Spirit Stones, +1 Heart-Calming Pill.",
+          "effects": { "karma": 10, "spiritStones": 30, "itemId": "heart_calming_pill" },
+          "historyNote": "Returned a cracked jade vial to a grateful apothecary on Qinghe bridge."
+        },
+        {
+          "label": "Pocket the leftover powder",
+          "summary": "+140 Qi Reserve, -10 Karma, +4 Heart Demons.",
+          "effects": { "qiReserve": 140, "karma": -10, "heartDemons": 4 },
+          "historyNote": "Kept a fallen vial of bitter spirit powder and swallowed it in secret."
+        }
+      ]
+    },
+    {
+      "id": "youth_trial_whisper",
+      "title": "Whispers Before the Trial",
+      "stage": "apprentice",
+      "prompt": "A senior disciple offers to reveal the stone formation pattern of this season's Youth Trial for a quiet promise.",
+      "defaultChoiceIndex": 1,
+      "choices": [
+        {
+          "label": "Accept the whispered secret",
+          "summary": "+55 Contribution, +80 Spirit Stones, -12 Karma, +3 Heart Demons.",
+          "effects": { "contribution": 55, "spiritStones": 80, "karma": -12, "heartDemons": 3 },
+          "historyNote": "Accepted a senior disciple's whispered map before the Youth Trial."
+        },
+        {
+          "label": "Refuse and face the array honestly",
+          "summary": "+12 Karma, +25 Contribution, +160 Qi Reserve.",
+          "effects": { "karma": 12, "contribution": 25, "qiReserve": 160 },
+          "historyNote": "Entered the Youth Trial without foreknowledge and impressed the overseeing elders."
+        }
+      ]
+    },
+    {
+      "id": "wounded_elder",
+      "title": "The Wounded Elder in the Bamboo",
+      "stage": "apprentice",
+      "prompt": "Beneath dripping bamboo you find an injured wanderer clutching a blood-stained jade slip.",
+      "defaultChoiceIndex": 0,
+      "choices": [
+        {
+          "label": "Bind his wounds and share water",
+          "summary": "+18 Karma, +60 Spirit Stones, +180 Qi Reserve.",
+          "effects": { "karma": 18, "spiritStones": 60, "qiReserve": 180 },
+          "historyNote": "Sheltered a wounded wanderer in the bamboo grove and received a concise breathing verse."
+        },
+        {
+          "label": "Demand the jade slip as toll",
+          "summary": "-20 Karma, +140 Spirit Stones, +6 Heart Demons.",
+          "effects": { "karma": -20, "spiritStones": 140, "heartDemons": 6 },
+          "historyNote": "Wrested a blood-stained jade slip from a fallen elder beneath the bamboo."
+        }
+      ]
+    },
+    {
+      "id": "forbidden_cure",
+      "title": "The Forbidden Cure",
+      "stage": "adult",
+      "prompt": "Your first disciple stole a forbidden scripture to save his sister. The elders demand his execution before winter closes.",
+      "defaultChoiceIndex": 1,
+      "choices": [
+        {
+          "label": "Execute him to uphold orthodoxy",
+          "summary": "+20 Karma, +80 Contribution. His family remembers a blood grudge.",
+          "effects": { "karma": 20, "contribution": 80 },
+          "historyNote": "Upheld council law and ordered the disciple's execution. His surviving kin recorded a blood grudge."
+        },
+        {
+          "label": "Protect him under supervision",
+          "summary": "+8 Karma, -30 Contribution, +100 Qi Reserve.",
+          "effects": { "karma": 8, "contribution": -30, "qiReserve": 100 },
+          "historyNote": "Shielded the desperate disciple against the council's wishes, placing him under strict watch."
+        },
+        {
+          "label": "Exile him with the copied text",
+          "summary": "-5 Karma, +50 Spirit Stones. A debt left unfinished in the mist.",
+          "effects": { "karma": -5, "spiritStones": 50 },
+          "historyNote": "Exiled the disciple before dawn. He vanished into the mist carrying a copied forbidden scroll."
+        },
+        {
+          "label": "Study the forbidden art yourself",
+          "summary": "-25 Karma, +10 Heart Demons, +450 Qi Reserve.",
+          "effects": { "karma": -25, "heartDemons": 10, "qiReserve": 450, "manualId": "crimson_soul_scripture" },
+          "historyNote": "Confiscated and studied the forbidden scripture privately, inviting ten shadows into the heart."
+        },
+        {
+          "label": "Fund treatment (500 Spirit Stones)",
+          "summary": "Costs 500 Spirit Stones, +25 Karma, -5 Heart Demons.",
+          "effects": { "spiritStones": -500, "karma": 25, "heartDemons": -5 },
+          "requiresMinSpiritStones": 500,
+          "historyNote": "Paid 500 Spirit Stones for a healer and returned the forbidden scripture sealed and untouched."
+        }
+      ]
+    },
+    {
+      "id": "spirit_vein_dispute",
+      "title": "Border Spirit Vein Tribute",
+      "stage": "adult",
+      "prompt": "A minor mining village along Qiyun ridge requests lower spirit-stone levies after an early frost ruined their harvest.",
+      "defaultChoiceIndex": 0,
+      "choices": [
+        {
+          "label": "Grant a seasonal remission",
+          "summary": "+15 Karma, +35 Contribution, -60 Spirit Stones.",
+          "effects": { "karma": 15, "contribution": 35, "spiritStones": -60 },
+          "historyNote": "Lowered the ridge village's frost levy and earned lasting goodwill along the border."
+        },
+        {
+          "label": "Enforce full tribute by blade",
+          "summary": "+220 Spirit Stones, -18 Karma, +4 Heart Demons.",
+          "effects": { "spiritStones": 220, "karma": -18, "heartDemons": 4 },
+          "historyNote": "Collected the full Qiyun ridge tribute in spite of the frost, tightening fear across the valley."
+        }
+      ]
+    },
+    {
+      "id": "crimson_envoy",
+      "title": "Envoy Under a Crimson Lantern",
+      "stage": "adult",
+      "prompt": "A veiled messenger leaves a sealed trade proposal from the Black Tide docks on your meditation step.",
+      "defaultChoiceIndex": 1,
+      "choices": [
+        {
+          "label": "Accept the covert shipment",
+          "summary": "+300 Spirit Stones, -20 Karma, +5 Heart Demons.",
+          "effects": { "spiritStones": 300, "karma": -20, "heartDemons": 5 },
+          "historyNote": "Brokered a quiet night shipment with the Black Tide envoy."
+        },
+        {
+          "label": "Burn the letter unanswered",
+          "summary": "+12 Karma, -4 Heart Demons, +120 Qi Reserve.",
+          "effects": { "karma": 12, "heartDemons": -4, "qiReserve": 120 },
+          "historyNote": "Reduced a veiled envoy's letter to ash before the courtyard lamp."
+        }
+      ]
+    }
+  ]
+}

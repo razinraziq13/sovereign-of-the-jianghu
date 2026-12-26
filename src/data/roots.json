@@ -1,0 +1,100 @@
+{
+  "elements": ["Metal", "Wood", "Earth", "Water", "Fire"],
+  "counterWheel": {
+    "Metal": { "counters": "Wood", "resistedBy": "Fire" },
+    "Wood": { "counters": "Earth", "resistedBy": "Metal" },
+    "Earth": { "counters": "Water", "resistedBy": "Wood" },
+    "Water": { "counters": "Fire", "resistedBy": "Earth" },
+    "Fire": { "counters": "Metal", "resistedBy": "Water" }
+  },
+  "variants": [
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "bonus": "+15% vs. Water and Metal; +15% Combat Power",
+      "drawback": "-15% damage against Earth opponents",
+      "counters": ["Water", "Metal"],
+      "resistedBy": ["Earth"],
+      "duelHeartDemonCost": 0
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "bonus": "+15% vs. Fire and Wood; +15% Combat Power",
+      "drawback": "-15% damage against Metal opponents",
+      "counters": ["Fire", "Wood"],
+      "resistedBy": ["Metal"],
+      "duelHeartDemonCost": 0
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "bonus": "+15% critical strike chance; +15% Combat Power",
+      "drawback": "Loses critical strike bonus against iron guards",
+      "counters": [],
+      "resistedBy": [],
+      "duelHeartDemonCost": 0
+    },
+    {
+      "id": "blood",
+      "name": "Blood",
+      "bonus": "+15% lifesteal per duel; +15% Combat Power",
+      "drawback": "Adds +3 Heart Demons after every duel",
+      "counters": [],
+      "resistedBy": [],
+      "duelHeartDemonCost": 3
+    }
+  ],
+  "tiers": [
+    {
+      "id": "mortal",
+      "name": "Mortal Root",
+      "qiMultiplier": 0.7,
+      "elementCount": 5,
+      "elementComposition": "5 impure elements",
+      "strength": "+20% Comprehension. Fuse two perfected manuals into a Signature Art one realm earlier (Foundation Establishment 1).",
+      "drawback": "Qi gathers slowly at 0.7x speed, demanding disciplined manual study and patience.",
+      "distinctiveChoice": "First in the valley to perfect two mortal texts and found an original sword school."
+    },
+    {
+      "id": "mixed",
+      "name": "Mixed Spirit Root",
+      "qiMultiplier": 1.0,
+      "elementCount": 3,
+      "elementComposition": "3 standard elements",
+      "strength": "Adapt smoothly to opponents by shifting among three awakened elements once per duel.",
+      "drawback": "No raw speed edge; switching replaces the previous element for the remainder of the duel.",
+      "distinctiveChoice": "Read an opponent's opening stance and pivot into the exact counter element."
+    },
+    {
+      "id": "dual",
+      "name": "Dual Spirit Root",
+      "qiMultiplier": 1.4,
+      "elementCount": 2,
+      "elementComposition": "2 complementary elements",
+      "strength": "1.4x Qi speed. Chain complementary elements in successive attacks for +25% damage on the second strike.",
+      "drawback": "A missed opener breaks the chain, and the chain bonus cannot stack with elemental advantage.",
+      "distinctiveChoice": "Balance two paired techniques to overwhelm foes through rhythmic synergy."
+    },
+    {
+      "id": "heavenly",
+      "name": "Heavenly Single Root",
+      "qiMultiplier": 2.0,
+      "elementCount": 1,
+      "elementComposition": "1 pure element",
+      "strength": "2.0x Qi speed. +15 percentage points on breakthroughs leaving Qi Condensation and Foundation Establishment.",
+      "drawback": "From Golden Core onward, the heaven-envy penalty imposes -10 percentage points on major breakthroughs.",
+      "distinctiveChoice": "Race ahead early, then reinforce Body and Heart Demons before the Golden Core storm."
+    },
+    {
+      "id": "variant",
+      "name": "Rare Variant Root",
+      "qiMultiplier": 2.2,
+      "elementCount": 1,
+      "elementComposition": "Lightning, Ice, Sword, or Blood",
+      "strength": "2.2x Qi speed and +15% Combat Power, plus a signature elemental or martial passive.",
+      "drawback": "Each variant carries a distinct tactical counter or Heart-Demon price in prolonged duels.",
+      "distinctiveChoice": "Leverage rare talent while guarding against its hard counter or creeping inner demons."
+    }
+  ]
+}

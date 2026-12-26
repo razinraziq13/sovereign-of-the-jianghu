@@ -1,0 +1,91 @@
+{
+  "baseLifespan": 80,
+  "subRealmCount": 10,
+  "subRealmCpStep": 0.05,
+  "realms": [
+    {
+      "id": "qi_condensation",
+      "tier": 1,
+      "qiName": "Qi Condensation",
+      "bodyName": "Mortal Flesh",
+      "qiReq": 1000,
+      "lifespanBonus": 0,
+      "isEternal": false,
+      "baseCP": 100,
+      "baseOdds": 90,
+      "description": "Draw ambient spirit Qi into the meridians and temper common sinew into vessel strength."
+    },
+    {
+      "id": "foundation_establishment",
+      "tier": 2,
+      "qiName": "Foundation Establishment",
+      "bodyName": "Bronze Bone",
+      "qiReq": 8000,
+      "lifespanBonus": 60,
+      "isEternal": false,
+      "baseCP": 450,
+      "baseOdds": 75,
+      "description": "Liquefy mist into a spirit sea and cast bones like kiln-fired bronze."
+    },
+    {
+      "id": "golden_core",
+      "tier": 3,
+      "qiName": "Golden Core",
+      "bodyName": "Iron Marrow",
+      "qiReq": 45000,
+      "lifespanBonus": 150,
+      "isEternal": false,
+      "baseCP": 1800,
+      "baseOdds": 60,
+      "description": "Condense an unyielding core in the dantian and forge iron-dense marrow within."
+    },
+    {
+      "id": "nascent_soul",
+      "tier": 4,
+      "qiName": "Nascent Soul",
+      "bodyName": "Jade Vessel",
+      "qiReq": 220000,
+      "lifespanBonus": 300,
+      "isEternal": false,
+      "baseCP": 7500,
+      "baseOdds": 45,
+      "description": "Birth a nascent spirit capable of roaming beyond flesh tempered like pure jade."
+    },
+    {
+      "id": "soul_formation",
+      "tier": 5,
+      "qiName": "Soul Formation",
+      "bodyName": "Diamond Body",
+      "qiReq": 1000000,
+      "lifespanBonus": 600,
+      "isEternal": false,
+      "baseCP": 30000,
+      "baseOdds": 35,
+      "description": "Merge divine intent with heaven and earth while hardening the frame to diamond."
+    },
+    {
+      "id": "tribulation_transcendence",
+      "tier": 6,
+      "qiName": "Tribulation Transcendence",
+      "bodyName": "Sovereign Physique",
+      "qiReq": 4500000,
+      "lifespanBonus": 1200,
+      "isEternal": false,
+      "baseCP": 120000,
+      "baseOdds": 20,
+      "description": "Weather celestial lightning and shape a sovereign physique fit to defy mortality."
+    },
+    {
+      "id": "immortal_ascension",
+      "tier": 7,
+      "qiName": "Immortal Ascension",
+      "bodyName": "Immortal Dao Body",
+      "qiReq": 20000000,
+      "lifespanBonus": 0,
+      "isEternal": true,
+      "baseCP": 500000,
+      "baseOdds": 100,
+      "description": "Stand beyond the mortal wheel at Immortal Ascension 10 and eternal mastery."
+    }
+  ]
+}

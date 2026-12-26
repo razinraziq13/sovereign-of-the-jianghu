@@ -1,0 +1,232 @@
+{
+  "archetypes": [
+    {
+      "id": "clan",
+      "name": "Noble Clan",
+      "hanzi": "家族",
+      "focus": "Bloodline inheritance, marriage alliances, and generational trade empires.",
+      "succession": "Designated Bloodline Heir inherits ancestral treasures and estate loyalty.",
+      "ranks": [
+        "Estate Handyman",
+        "House Retainer",
+        "Estate Guard",
+        "Guard Captain",
+        "Direct Scion",
+        "Estate Steward",
+        "Branch Head",
+        "Clan Elder",
+        "Grand Elder",
+        "Clan Patriarch"
+      ],
+      "beyondRank": "Supreme Ancestor"
+    },
+    {
+      "id": "sect",
+      "name": "Martial Sect",
+      "hanzi": "宗门",
+      "focus": "Merit-based scripture libraries, orthodox prestige, and mountain arrays.",
+      "succession": "Head Disciple selected via martial trials and elder council vote.",
+      "ranks": [
+        "Handyman Disciple",
+        "Outer Disciple",
+        "Inner Disciple",
+        "Core Disciple",
+        "True-Legacy Disciple",
+        "Sect Deacon",
+        "Hall / Peak Master",
+        "Sect Elder",
+        "Vice Sect Master",
+        "Sect Master"
+      ],
+      "beyondRank": "Supreme Ancestor"
+    },
+    {
+      "id": "cult",
+      "name": "Demonic Cult",
+      "hanzi": "魔教",
+      "focus": "Absolute obedience, blood-refining rituals, and forbidden manuals.",
+      "succession": "Might-makes-right duel or Soul Possession of a chosen vessel.",
+      "ranks": [
+        "Blood Thrall",
+        "Initiate Acolyte",
+        "Crimson Disciple",
+        "Shadow Zealot",
+        "Blood Saint",
+        "Blood Deacon",
+        "Altar Master",
+        "Demon Elder",
+        "Left/Right Protector",
+        "Cult Sovereign"
+      ],
+      "beyondRank": "Supreme Ancestor"
+    },
+    {
+      "id": "gang",
+      "name": "Underworld Gang",
+      "hanzi": "帮派",
+      "focus": "Urban turf control, protection rackets, smuggling, and street intelligence.",
+      "succession": "Sworn Brother Council Vote backed by turf captains.",
+      "ranks": [
+        "Street Errand Boy",
+        "Foot Soldier",
+        "Street Enforcer",
+        "Squad Leader",
+        "Red Pole",
+        "Turf Captain",
+        "District Boss",
+        "Sworn Elder",
+        "Deputy Boss",
+        "Gang Overlord"
+      ],
+      "beyondRank": "Supreme Ancestor"
+    }
+  ],
+  "rankRequirements": [
+    { "rank": 1, "minTier": 0, "minSub": 1, "contributionReq": 0, "salary": 15 },
+    { "rank": 2, "minTier": 0, "minSub": 3, "contributionReq": 40, "salary": 30 },
+    { "rank": 3, "minTier": 0, "minSub": 6, "contributionReq": 100, "salary": 55 },
+    { "rank": 4, "minTier": 1, "minSub": 1, "contributionReq": 220, "salary": 95 },
+    { "rank": 5, "minTier": 1, "minSub": 5, "contributionReq": 400, "salary": 150 },
+    { "rank": 6, "minTier": 2, "minSub": 1, "contributionReq": 680, "salary": 240 },
+    { "rank": 7, "minTier": 2, "minSub": 5, "contributionReq": 1100, "salary": 380 },
+    { "rank": 8, "minTier": 3, "minSub": 1, "contributionReq": 1800, "salary": 600 },
+    { "rank": 9, "minTier": 4, "minSub": 1, "contributionReq": 2800, "salary": 950 },
+    { "rank": 10, "minTier": 5, "minSub": 1, "contributionReq": 4200, "salary": 1500 }
+  ],
+  "halls": [
+    {
+      "id": "meditation_pavilion",
+      "name": "Meditation Pavilion",
+      "maxLevel": 5,
+      "role": "Focuses ambient spirit veins into the cultivation chamber (+0.25x Qi rate per level)."
+    },
+    {
+      "id": "scripture_library",
+      "name": "Scripture Library",
+      "maxLevel": 5,
+      "role": "Houses manuals and accelerates comprehension (+10% manual study mastery per level)."
+    },
+    {
+      "id": "alchemy_hall",
+      "name": "Alchemy Hall",
+      "maxLevel": 5,
+      "role": "Refines spirit herbs and generates seasonal pill income (+20 Spirit Stones/season per level)."
+    },
+    {
+      "id": "forging_pavilion",
+      "name": "Forging Pavilion",
+      "maxLevel": 5,
+      "role": "Tempers spirit blades and bolsters combat standing (+4% Combat Rating aura per level)."
+    },
+    {
+      "id": "mountain_array",
+      "name": "Mountain Defense Array",
+      "maxLevel": 5,
+      "role": "Shields the stronghold and calms restless Qi (-1 Heart Demon/season per 2 levels)."
+    },
+    {
+      "id": "treasury_vault",
+      "name": "Treasury Vault",
+      "maxLevel": 5,
+      "role": "Manages clan ledgers and tribute (+35 Spirit Stones/season per level)."
+    }
+  ],
+  "rivalOrganizations": [
+    {
+      "id": "azure_cloud_sect",
+      "name": "Azure Cloud Sect",
+      "archetype": "sect",
+      "alignment": "righteous",
+      "karmaBaseline": 65,
+      "leader": "Master Qing",
+      "focus": "Pure sword Qi and mountain arrays",
+      "regionTier": 1,
+      "joinMinKarma": -10,
+      "joinMaxKarma": 100
+    },
+    {
+      "id": "golden_lotus_temple",
+      "name": "Golden Lotus Temple",
+      "archetype": "sect",
+      "alignment": "righteous",
+      "karmaBaseline": 80,
+      "leader": "Abbot Xuanming",
+      "focus": "Body tempering and Heart-Demon purging",
+      "regionTier": 2,
+      "joinMinKarma": 0,
+      "joinMaxKarma": 100
+    },
+    {
+      "id": "lin_merchant_clan",
+      "name": "Lin Merchant Clan",
+      "archetype": "clan",
+      "alignment": "neutral",
+      "karmaBaseline": 10,
+      "leader": "Patriarch Lin",
+      "focus": "Spirit Stone trade and auction leverage",
+      "regionTier": 2,
+      "joinMinKarma": -50,
+      "joinMaxKarma": 80
+    },
+    {
+      "id": "iron_blood_sword_clan",
+      "name": "Iron-Blood Sword Clan",
+      "archetype": "clan",
+      "alignment": "righteous",
+      "karmaBaseline": 45,
+      "leader": "Lady Shen",
+      "focus": "Heirloom spirit forging and duels",
+      "regionTier": 2,
+      "joinMinKarma": -15,
+      "joinMaxKarma": 100
+    },
+    {
+      "id": "crimson_moon_cult",
+      "name": "Crimson Moon Cult",
+      "archetype": "cult",
+      "alignment": "demonic",
+      "karmaBaseline": -75,
+      "leader": "Blood Sovereign Mo",
+      "focus": "Blood-refining and forbidden scriptures",
+      "regionTier": 3,
+      "joinMinKarma": -100,
+      "joinMaxKarma": 15
+    },
+    {
+      "id": "viper_valley",
+      "name": "Viper Valley",
+      "archetype": "cult",
+      "alignment": "demonic",
+      "karmaBaseline": -60,
+      "leader": "Mistress Bai",
+      "focus": "Venom alchemy and cauldron sabotage",
+      "regionTier": 3,
+      "joinMinKarma": -100,
+      "joinMaxKarma": 20
+    },
+    {
+      "id": "black_tide_syndicate",
+      "name": "Black Tide Syndicate",
+      "archetype": "gang",
+      "alignment": "neutral",
+      "karmaBaseline": -25,
+      "leader": "Boss Tie",
+      "focus": "Dock smuggling and gambling debt traps",
+      "regionTier": 2,
+      "joinMinKarma": -100,
+      "joinMaxKarma": 35
+    },
+    {
+      "id": "shadow_beggar_guild",
+      "name": "Shadow Beggar Guild",
+      "archetype": "gang",
+      "alignment": "neutral",
+      "karmaBaseline": 5,
+      "leader": "Old Nine-Fingers",
+      "focus": "Street rumor networks and espionage",
+      "regionTier": 1,
+      "joinMinKarma": -60,
+      "joinMaxKarma": 80
+    }
+  ]
+}

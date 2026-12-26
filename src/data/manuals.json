@@ -1,0 +1,247 @@
+{
+  "rarityMultipliers": {
+    "Mortal": 1.0,
+    "Earth": 1.4,
+    "Heaven": 2.0,
+    "Immortal": 3.0,
+    "Forbidden": 3.4
+  },
+  "manuals": [
+    {
+      "id": "azure_breath_method",
+      "name": "Azure Cloud Breathing Art",
+      "category": "heart_method",
+      "slot": null,
+      "rarity": "Mortal",
+      "element": "Wood",
+      "multiplier": 1.0,
+      "qiRateBonus": 0.15,
+      "heartDemonCost": 0,
+      "description": "An orthodox breathing cadence that steadies the dantian and raises seasonal Qi flow."
+    },
+    {
+      "id": "lotus_sutra_method",
+      "name": "Calm Lotus Sutra",
+      "category": "heart_method",
+      "slot": null,
+      "rarity": "Mortal",
+      "element": "Water",
+      "multiplier": 1.0,
+      "qiRateBonus": 0.1,
+      "heartDemonCost": 0,
+      "description": "A serene monastic heart method that soothes turbulent thoughts during seclusion."
+    },
+    {
+      "id": "iron_palm_basic",
+      "name": "Qinghe Iron Palm",
+      "category": "combat",
+      "slot": "qi_strike",
+      "rarity": "Mortal",
+      "element": "Earth",
+      "multiplier": 1.0,
+      "qiRateBonus": 0,
+      "heartDemonCost": 0,
+      "description": "Foundational palm strike steeped in heated iron sand."
+    },
+    {
+      "id": "cloud_swallow_step",
+      "name": "Cloud Swallow Footwork",
+      "category": "combat",
+      "slot": "footwork",
+      "rarity": "Mortal",
+      "element": "Wood",
+      "multiplier": 1.0,
+      "qiRateBonus": 0,
+      "heartDemonCost": 0,
+      "description": "Light meridian step taught to outer disciples navigating mountain crags."
+    },
+    {
+      "id": "blood_shadow_step",
+      "name": "Blood Shadow Step",
+      "category": "combat",
+      "slot": "footwork",
+      "rarity": "Earth",
+      "element": "Fire",
+      "multiplier": 1.4,
+      "qiRateBonus": 0,
+      "heartDemonCost": 0,
+      "description": "A sudden crimson feint that slips behind an opponent's guard."
+    },
+    {
+      "id": "bronze_bell_body",
+      "name": "Golden Bell Carapace",
+      "category": "combat",
+      "slot": "body_art",
+      "rarity": "Earth",
+      "element": "Metal",
+      "multiplier": 1.4,
+      "qiRateBonus": 0,
+      "heartDemonCost": 0,
+      "description": "Resonant bone-tempering stance capable of turning aside falling blades."
+    },
+    {
+      "id": "jade_sword_verse",
+      "name": "Azure Sword Verse",
+      "category": "combat",
+      "slot": "qi_strike",
+      "rarity": "Earth",
+      "element": "Metal",
+      "multiplier": 1.4,
+      "qiRateBonus": 0,
+      "heartDemonCost": 0,
+      "description": "Condensed sword Qi that cleaves bamboo groves from forty paces."
+    },
+    {
+      "id": "nine_heavens_thunder",
+      "name": "Nine-Heavens Thunder Seal",
+      "category": "combat",
+      "slot": "ultimate",
+      "rarity": "Heaven",
+      "element": "Fire",
+      "multiplier": 2.0,
+      "qiRateBonus": 0.1,
+      "heartDemonCost": 0,
+      "description": "Heaven-grade ultimate calling down concentrated celestial arcs."
+    },
+    {
+      "id": "crimson_soul_scripture",
+      "name": "Crimson Soul Devouring Art",
+      "category": "forbidden",
+      "slot": "ultimate",
+      "rarity": "Forbidden",
+      "element": "Fire",
+      "multiplier": 3.4,
+      "qiRateBonus": 0.35,
+      "heartDemonCost": 5,
+      "description": "Forbidden cult scripture granting terrifying might at the cost of +5 Heart Demons per duel."
+    }
+  ],
+  "items": [
+    {
+      "id": "qi_gathering_pill_mortal",
+      "name": "10-Year Qi Pill",
+      "kind": "pill",
+      "pillGrade": "Standard",
+      "toxicity": 8,
+      "effect": { "type": "qi_reserve", "amount": 280 },
+      "description": "Infuses 280 Qi directly into your reserve. Adds +8 Pill Toxicity."
+    },
+    {
+      "id": "breakthrough_pill_minor",
+      "name": "Foundation Condensation Pill",
+      "kind": "pill",
+      "pillGrade": "Refined",
+      "toxicity": 10,
+      "effect": { "type": "breakthrough_bonus", "amount": 12 },
+      "description": "Adds +12 percentage points to your next major Qi breakthrough attempt. Adds +10 Toxicity."
+    },
+    {
+      "id": "heart_calming_pill",
+      "name": "Heart-Calming Pill",
+      "kind": "pill",
+      "pillGrade": "Refined",
+      "toxicity": 4,
+      "effect": { "type": "heart_demon", "amount": -12 },
+      "description": "Dispels 12 Heart Demons with cool lotus vapors. Adds +4 Toxicity."
+    },
+    {
+      "id": "toxicity_purge_tea",
+      "name": "Clear-Marrow Herbal Tea",
+      "kind": "herb",
+      "pillGrade": "Pure",
+      "toxicity": 0,
+      "effect": { "type": "purge_toxicity", "amount": 25 },
+      "description": "Steeped 100-year spirit leaves that purge 25 Pill Toxicity cleanly."
+    },
+    {
+      "id": "longevity_peach_elixir",
+      "name": "Millennium Peach Elixir",
+      "kind": "pill",
+      "pillGrade": "Perfect",
+      "toxicity": 2,
+      "effect": { "type": "lifespan", "amount": 20 },
+      "description": "Rare longevity elixir extending mortal lifespan by 20 years. Adds +2 Toxicity."
+    },
+    {
+      "id": "five_thunder_talisman",
+      "name": "Five-Thunder Talisman",
+      "kind": "talisman",
+      "pillGrade": "Standard",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 600 },
+      "description": "Sealed talisman storing burst elemental force convertible into 600 Qi."
+    },
+    {
+      "id": "golden_bell_talisman",
+      "name": "Golden Bell Talisman",
+      "kind": "talisman",
+      "pillGrade": "Perfect",
+      "toxicity": 0,
+      "effect": { "type": "breakthrough_bonus", "amount": 20 },
+      "description": "Wards off tribulation backlash, adding +20 percentage points to the next breakthrough."
+    },
+    {
+      "id": "spirit_herb_10yr",
+      "name": "10-Year Qi Herb",
+      "kind": "herb",
+      "pillGrade": "Standard",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 160 },
+      "description": "Young medicinal root yielding 160 clean Qi with zero toxicity."
+    }
+  ],
+  "shops": [
+    {
+      "id": "city_shop",
+      "name": "City Shop",
+      "tierLabel": "Mortal gear & 10-yr herbs",
+      "requiresOrg": false,
+      "requiresDarkKarma": false,
+      "listings": [
+        { "kind": "item", "refId": "spirit_herb_10yr", "price": 45 },
+        { "kind": "item", "refId": "qi_gathering_pill_mortal", "price": 80 },
+        { "kind": "item", "refId": "toxicity_purge_tea", "price": 90 },
+        { "kind": "item", "refId": "heart_calming_pill", "price": 120 },
+        { "kind": "manual", "refId": "cloud_swallow_step", "price": 140 },
+        { "kind": "manual", "refId": "iron_palm_basic", "price": 150 }
+      ]
+    },
+    {
+      "id": "sect_pavilion",
+      "name": "Sect Treasure Pavilion",
+      "tierLabel": "Contribution-gated Earth arts",
+      "requiresOrg": true,
+      "requiresDarkKarma": false,
+      "listings": [
+        { "kind": "item", "refId": "breakthrough_pill_minor", "price": 180, "contributionCost": 40 },
+        { "kind": "item", "refId": "five_thunder_talisman", "price": 240, "contributionCost": 50 },
+        { "kind": "manual", "refId": "bronze_bell_body", "price": 320, "contributionCost": 80 },
+        { "kind": "manual", "refId": "jade_sword_verse", "price": 360, "contributionCost": 90 }
+      ]
+    },
+    {
+      "id": "seasonal_auction",
+      "name": "Seasonal Auction",
+      "tierLabel": "Heaven manuals & rare elixirs",
+      "requiresOrg": false,
+      "requiresDarkKarma": false,
+      "listings": [
+        { "kind": "item", "refId": "golden_bell_talisman", "price": 620 },
+        { "kind": "item", "refId": "longevity_peach_elixir", "price": 950 },
+        { "kind": "manual", "refId": "nine_heavens_thunder", "price": 1400 }
+      ]
+    },
+    {
+      "id": "black_market",
+      "name": "Black Market",
+      "tierLabel": "Forbidden arts & covert wares",
+      "requiresOrg": false,
+      "requiresDarkKarma": true,
+      "listings": [
+        { "kind": "item", "refId": "breakthrough_pill_minor", "price": 150 },
+        { "kind": "manual", "refId": "blood_shadow_step", "price": 280 },
+        { "kind": "manual", "refId": "crimson_soul_scripture", "price": 1100 }
+      ]
+    }
+  ]
+}

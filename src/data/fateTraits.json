@@ -1,0 +1,53 @@
+{
+  "traits": [
+    {
+      "id": "old_master_ring",
+      "name": "Old Master in a Ring",
+      "summary": "A dormant soul lingers in a cracked bronze ring, whispering forgotten breathing cadence.",
+      "effectLabel": "+0.15 vein/aura Qi bonus; starts with 100 Spirit Stones and a refined Qi Manual.",
+      "startingSpiritStones": 100,
+      "startingKarma": 0,
+      "startingHeartDemons": 0,
+      "qiVeinBonus": 0.15,
+      "comprehensionBonus": 0.05,
+      "manualId": "azure_breath_method"
+    },
+    {
+      "id": "heavens_pariah",
+      "name": "Heaven's Pariah",
+      "summary": "Born beneath a fractured omen, you temper sharper steel whenever destiny pushes back.",
+      "effectLabel": "+12% Combat Rating aura; starts with -15 Karma and +8 Heart Demons, 150 Spirit Stones.",
+      "startingSpiritStones": 150,
+      "startingKarma": -15,
+      "startingHeartDemons": 8,
+      "qiVeinBonus": 0,
+      "daoCombatBonus": 0.12,
+      "manualId": "blood_shadow_step"
+    },
+    {
+      "id": "golden_abacus",
+      "name": "Golden Abacus",
+      "summary": "Every herb stalk and toll gate reveals its true margin to your discerning gaze.",
+      "effectLabel": "Starts with 350 Spirit Stones and +20 seasonal income bonus.",
+      "startingSpiritStones": 350,
+      "startingKarma": 5,
+      "startingHeartDemons": 0,
+      "qiVeinBonus": 0,
+      "incomeBonus": 20,
+      "manualId": "iron_palm_basic"
+    },
+    {
+      "id": "karmic_vessel",
+      "name": "Karmic Vessel",
+      "summary": "A calm heart mirrors the heavens, soothing inner turbulence before it curdles.",
+      "effectLabel": "Starts with +20 Karma, -2 Heart Demons per season, and 1 Heart-Calming Pill.",
+      "startingSpiritStones": 120,
+      "startingKarma": 20,
+      "startingHeartDemons": 0,
+      "qiVeinBonus": 0.05,
+      "heartDemonDecay": 2,
+      "manualId": "lotus_sutra_method",
+      "startingItemId": "heart_calming_pill"
+    }
+  ]
+}
