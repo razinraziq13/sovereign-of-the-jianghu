@@ -4,7 +4,13 @@ import fateTraitsJson from '../data/fateTraits.json';
 import factionsJson from '../data/factions.json';
 import manualsJson from '../data/manuals.json';
 import eventsJson from '../data/events.json';
+import businessesJson from '../data/businesses.json';
+import companionsJson from '../data/companions.json';
+import secretRealmsJson from '../data/secretRealms.json';
 import type {
+  AlchemyRecipeDef,
+  BusinessDef,
+  CompanionDef,
   DilemmaDef,
   ElementId,
   FateTraitDef,
@@ -20,6 +26,7 @@ import type {
   RootTierDef,
   RootTierId,
   Season,
+  SecretRealmDef,
   ShopDef,
   VariantDef,
   VariantId,
@@ -63,10 +70,32 @@ export const MANUALS_CONFIG = manualsJson as {
   rarityMultipliers: Record<ManualRarity, number>;
   manuals: ManualDef[];
   items: ItemDef[];
+  recipes: AlchemyRecipeDef[];
   shops: ShopDef[];
 };
 
+export const BUSINESSES: BusinessDef[] = businessesJson.businesses as BusinessDef[];
+export const COMPANIONS: CompanionDef[] = companionsJson.companions as CompanionDef[];
+export const SECRET_REALMS: SecretRealmDef[] = secretRealmsJson.secretRealms as SecretRealmDef[];
+export const ALCHEMY_RECIPES: AlchemyRecipeDef[] = MANUALS_CONFIG.recipes;
+
 export const DILEMMAS: DilemmaDef[] = eventsJson.dilemmas as DilemmaDef[];
+
+export function getBusinessDef(id: string): BusinessDef | undefined {
+  return BUSINESSES.find((b) => b.id === id);
+}
+
+export function getCompanionDef(id: string): CompanionDef | undefined {
+  return COMPANIONS.find((c) => c.id === id);
+}
+
+export function getSecretRealmDef(id: string): SecretRealmDef | undefined {
+  return SECRET_REALMS.find((r) => r.id === id);
+}
+
+export function getRecipeDef(id: string): AlchemyRecipeDef | undefined {
+  return ALCHEMY_RECIPES.find((r) => r.id === id);
+}
 
 export function getRealm(tierIndex: number): RealmDef {
   return REALMS_CONFIG.realms[Math.max(0, Math.min(tierIndex, REALMS_CONFIG.realms.length - 1))];

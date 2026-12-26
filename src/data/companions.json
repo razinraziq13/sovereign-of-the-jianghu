@@ -1,0 +1,82 @@
+{
+  "companions": [
+    {
+      "id": "su_waner",
+      "name": "Su Wan'er",
+      "gender": "female",
+      "orgId": "azure_cloud_sect",
+      "portraitPath": "assets/portraits/female_youth_unmarked.jpg",
+      "rootTier": "dual",
+      "elements": ["Wood", "Water"],
+      "dowryStones": 350,
+      "dowryManualId": "jade_sword_verse",
+      "temperament": "Serene & Devoted",
+      "bio": "An outer-peak sword maiden who tends the morning clouds of Azure Cloud Sect."
+    },
+    {
+      "id": "shen_yue",
+      "name": "Shen Yue",
+      "gender": "female",
+      "orgId": "iron_blood_sword_clan",
+      "portraitPath": "assets/portraits/female_youth_scar.jpg",
+      "rootTier": "variant",
+      "elements": ["Metal"],
+      "dowryStones": 420,
+      "dowryManualId": "bronze_bell_body",
+      "temperament": "Fierce & Honorable",
+      "bio": "Heiress of the Iron-Blood forge hall, marked by a blade duel at sixteen."
+    },
+    {
+      "id": "lin_qingqiu",
+      "name": "Lin Qingqiu",
+      "gender": "female",
+      "orgId": "lin_merchant_clan",
+      "portraitPath": "assets/portraits/female_grandmaster.jpg",
+      "rootTier": "mixed",
+      "elements": ["Earth", "Water", "Metal"],
+      "dowryStones": 650,
+      "dowryManualId": "lotus_sutra_method",
+      "temperament": "Shrewd & Poised",
+      "bio": "Matriarchal envoy of the Lin Merchant Clan who values steady oaths over boastful swords."
+    },
+    {
+      "id": "gu_chen",
+      "name": "Gu Chen",
+      "gender": "male",
+      "orgId": "azure_cloud_sect",
+      "portraitPath": "assets/portraits/male_youth_unmarked.jpg",
+      "rootTier": "heavenly",
+      "elements": ["Metal"],
+      "dowryStones": 380,
+      "dowryManualId": "jade_sword_verse",
+      "temperament": "Calm & Stoic",
+      "bio": "A prodigy of pure sword Qi whose silence speaks louder than sect lectures."
+    },
+    {
+      "id": "ye_han",
+      "name": "Ye Han",
+      "gender": "male",
+      "orgId": "crimson_moon_cult",
+      "portraitPath": "assets/portraits/male_youth_scar.jpg",
+      "rootTier": "dual",
+      "elements": ["Fire", "Metal"],
+      "dowryStones": 500,
+      "dowryManualId": "blood_shadow_step",
+      "temperament": "Ruthless & Loyal",
+      "bio": "A scarlet-robed blade captain who respects only power and unbreakable promises."
+    },
+    {
+      "id": "mo_xuan",
+      "name": "Mo Xuan",
+      "gender": "male",
+      "orgId": "shadow_beggar_guild",
+      "portraitPath": "assets/portraits/male_grandmaster.jpg",
+      "rootTier": "mortal",
+      "elements": ["Metal", "Wood", "Earth", "Water", "Fire"],
+      "dowryStones": 320,
+      "dowryManualId": "cloud_swallow_step",
+      "temperament": "Wry & Insightful",
+      "bio": "A seasoned broker of Qiyun rumors who knows every hidden alley and herb cache."
+    }
+  ]
+}

@@ -181,6 +181,15 @@
       "description": "Wards off tribulation backlash, adding +20 percentage points to the next breakthrough."
     },
     {
+      "id": "thousand_li_escape",
+      "name": "Thousand-Li Escape Talisman",
+      "kind": "talisman",
+      "pillGrade": "Pure",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 80 },
+      "description": "Guarantees safe retreat from any Secret Realm depth with all banked loot intact."
+    },
+    {
       "id": "spirit_herb_10yr",
       "name": "10-Year Qi Herb",
       "kind": "herb",
@@ -188,20 +197,113 @@
       "toxicity": 0,
       "effect": { "type": "qi_reserve", "amount": 160 },
       "description": "Young medicinal root yielding 160 clean Qi with zero toxicity."
+    },
+    {
+      "id": "herb_qi_10yr",
+      "name": "10-Yr Qi-Gathering Herb",
+      "kind": "herb",
+      "pillGrade": "Standard",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 180 },
+      "description": "Qi-Gathering family herb used in alchemy cauldrons or swallowed raw (+180 Qi)."
+    },
+    {
+      "id": "herb_qi_100yr",
+      "name": "100-Yr Qi-Gathering Herb",
+      "kind": "herb",
+      "pillGrade": "Refined",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 420 },
+      "description": "Aged century spirit leaf prized for high-grade Qi and breakthrough pills (+420 Qi)."
+    },
+    {
+      "id": "herb_body_100yr",
+      "name": "100-Yr Dragon-Blood Root",
+      "kind": "herb",
+      "pillGrade": "Refined",
+      "toxicity": 0,
+      "effect": { "type": "qi_reserve", "amount": 380 },
+      "description": "Body/Blood family herb ideal for refining Foundation Condensation Pills."
+    },
+    {
+      "id": "herb_soul_100yr",
+      "name": "100-Yr Soul-Lotus Bud",
+      "kind": "herb",
+      "pillGrade": "Pure",
+      "toxicity": 0,
+      "effect": { "type": "heart_demon", "amount": -6 },
+      "description": "Soul-Nourishing family herb brewed into Heart-Calming Pills (-6 Heart Demons)."
+    },
+    {
+      "id": "herb_venom_100yr",
+      "name": "100-Yr Yin-Venom Orchid",
+      "kind": "herb",
+      "pillGrade": "Refined",
+      "toxicity": 5,
+      "effect": { "type": "qi_reserve", "amount": 520 },
+      "description": "Venom/Yin family orchid yielding potent but harsh Qi (+520 Qi, +5 Toxicity)."
+    },
+    {
+      "id": "herb_qi_1000yr",
+      "name": "1,000-Yr Celestial Ginseng",
+      "kind": "herb",
+      "pillGrade": "Perfect",
+      "toxicity": 0,
+      "effect": { "type": "lifespan", "amount": 10 },
+      "description": "Millennium spirit ginseng used to refine Millennium Peach Elixirs (+10 Yrs raw)."
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe_qi_pill",
+      "name": "Refine Qi-Gathering Pill",
+      "herbId": "herb_qi_10yr",
+      "herbQty": 1,
+      "stoneCost": 35,
+      "outputItemId": "qi_gathering_pill_mortal",
+      "baseToxicity": 8
+    },
+    {
+      "id": "recipe_breakthrough_pill",
+      "name": "Refine Foundation Pill",
+      "herbId": "herb_body_100yr",
+      "herbQty": 1,
+      "stoneCost": 95,
+      "outputItemId": "breakthrough_pill_minor",
+      "baseToxicity": 10
+    },
+    {
+      "id": "recipe_heart_calming",
+      "name": "Refine Heart-Calming Pill",
+      "herbId": "herb_soul_100yr",
+      "herbQty": 1,
+      "stoneCost": 65,
+      "outputItemId": "heart_calming_pill",
+      "baseToxicity": 4
+    },
+    {
+      "id": "recipe_longevity_elixir",
+      "name": "Refine Millennium Peach Elixir",
+      "herbId": "herb_qi_1000yr",
+      "herbQty": 1,
+      "stoneCost": 280,
+      "outputItemId": "longevity_peach_elixir",
+      "baseToxicity": 2
     }
   ],
   "shops": [
     {
       "id": "city_shop",
       "name": "City Shop",
-      "tierLabel": "Mortal gear & 10-yr herbs",
+      "tierLabel": "Mortal gear, 10-yr herbs & escape charms",
       "requiresOrg": false,
       "requiresDarkKarma": false,
       "listings": [
-        { "kind": "item", "refId": "spirit_herb_10yr", "price": 45 },
+        { "kind": "item", "refId": "herb_qi_10yr", "price": 45 },
         { "kind": "item", "refId": "qi_gathering_pill_mortal", "price": 80 },
         { "kind": "item", "refId": "toxicity_purge_tea", "price": 90 },
         { "kind": "item", "refId": "heart_calming_pill", "price": 120 },
+        { "kind": "item", "refId": "thousand_li_escape", "price": 110 },
         { "kind": "manual", "refId": "cloud_swallow_step", "price": 140 },
         { "kind": "manual", "refId": "iron_palm_basic", "price": 150 }
       ]
@@ -209,10 +311,12 @@
     {
       "id": "sect_pavilion",
       "name": "Sect Treasure Pavilion",
-      "tierLabel": "Contribution-gated Earth arts",
+      "tierLabel": "Contribution-gated Earth arts & 100-yr herbs",
       "requiresOrg": true,
       "requiresDarkKarma": false,
       "listings": [
+        { "kind": "item", "refId": "herb_body_100yr", "price": 110, "contributionCost": 25 },
+        { "kind": "item", "refId": "herb_soul_100yr", "price": 120, "contributionCost": 25 },
         { "kind": "item", "refId": "breakthrough_pill_minor", "price": 180, "contributionCost": 40 },
         { "kind": "item", "refId": "five_thunder_talisman", "price": 240, "contributionCost": 50 },
         { "kind": "manual", "refId": "bronze_bell_body", "price": 320, "contributionCost": 80 },
@@ -222,11 +326,12 @@
     {
       "id": "seasonal_auction",
       "name": "Seasonal Auction",
-      "tierLabel": "Heaven manuals & rare elixirs",
+      "tierLabel": "Live bidding for Heaven manuals & 1,000-yr herbs",
       "requiresOrg": false,
       "requiresDarkKarma": false,
       "listings": [
         { "kind": "item", "refId": "golden_bell_talisman", "price": 620 },
+        { "kind": "item", "refId": "herb_qi_1000yr", "price": 480 },
         { "kind": "item", "refId": "longevity_peach_elixir", "price": 950 },
         { "kind": "manual", "refId": "nine_heavens_thunder", "price": 1400 }
       ]
@@ -234,10 +339,11 @@
     {
       "id": "black_market",
       "name": "Black Market",
-      "tierLabel": "Forbidden arts & covert wares",
+      "tierLabel": "Forbidden arts, venom orchids & covert wares",
       "requiresOrg": false,
       "requiresDarkKarma": true,
       "listings": [
+        { "kind": "item", "refId": "herb_venom_100yr", "price": 130 },
         { "kind": "item", "refId": "breakthrough_pill_minor", "price": 150 },
         { "kind": "manual", "refId": "blood_shadow_step", "price": 280 },
         { "kind": "manual", "refId": "crimson_soul_scripture", "price": 1100 }

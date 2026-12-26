@@ -174,6 +174,6 @@ describe('Sovereign of the Jianghu simulation engine', () => {
     const restored = deserializeSave(json);
     expect(restored.cultivator.name).toBe('Lin Feng');
     expect(restored.calendar.lastCreditedAt).toBe(123456);
-    expect(restored.version).toBe(1);
+    expect(restored.version).toBe(2);
   });
 });

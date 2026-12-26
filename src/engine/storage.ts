@@ -1,11 +1,88 @@
-import type { GameState, SaveEnvelope } from './types';
+import { COMPANIONS, FACTIONS_CONFIG } from './data';
+import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
 export const SAVE_STORAGE_KEY = 'sotj_save_v1';
+
+export function buildDefaultRivals(): RivalOrgState[] {
+  return FACTIONS_CONFIG.rivalOrganizations.map((org) => ({
+    orgId: org.id,
+    power: 400 + org.regionTier * 350,
+    treasury: 600 + org.regionTier * 400,
+    spiritVeins: org.regionTier,
+    attitude: org.alignment === 'righteous' ? 10 : org.alignment === 'demonic' ? -15 : 0,
+    nonAggressionSeasons: 0,
+    lastAction: 'Consolidating territory.',
+  }));
+}
+
+export function hydrateV2State(raw: Record<string, unknown>): GameState {
+  const s = raw as unknown as GameState;
+  s.version = 2;
+  if (typeof s.cultivator.rumors !== 'number') {
+    s.cultivator.rumors = 0;
+  }
+  if (!Array.isArray(s.businesses)) {
+    s.businesses = [];
+  }
+  if (!s.relationships) {
+    s.relationships = {
+      companions: COMPANIONS.map((c) => ({ id: c.id, affinity: 10, married: false })),
+      spouseId: null,
+      marriageType: null,
+      heirs: [],
+    };
+  }
+  if (!Array.isArray(s.rivals) || s.rivals.length === 0) {
+    s.rivals = buildDefaultRivals();
+  }
+  if (!s.auction) {
+    s.auction = {
+      year: s.calendar.year,
+      seasonIndex: s.calendar.seasonIndex,
+      lots: [
+        {
+          id: `lot_${s.calendar.year}_${s.calendar.seasonIndex}_0`,
+          kind: 'item',
+          refId: 'golden_bell_talisman',
+          currentBid: 520,
+          leadingBidder: 'Lin Merchant Clan',
+          rivalMaxBid: 760,
+          closed: false,
+          wonByPlayer: false,
+        },
+        {
+          id: `lot_${s.calendar.year}_${s.calendar.seasonIndex}_1`,
+          kind: 'item',
+          refId: 'herb_qi_1000yr',
+          currentBid: 420,
+          leadingBidder: 'Azure Cloud Sect',
+          rivalMaxBid: 640,
+          closed: false,
+          wonByPlayer: false,
+        },
+        {
+          id: `lot_${s.calendar.year}_${s.calendar.seasonIndex}_2`,
+          kind: 'manual',
+          refId: 'nine_heavens_thunder',
+          currentBid: 1150,
+          leadingBidder: 'Iron-Blood Sword Clan',
+          rivalMaxBid: 1650,
+          closed: false,
+          wonByPlayer: false,
+        },
+      ],
+    };
+  }
+  if (s.activeExpedition === undefined) {
+    s.activeExpedition = null;
+  }
+  return s;
+}
 
 export function serializeSave(state: GameState, nowMs = Date.now()): string {
   const envelope: SaveEnvelope = {
     schema: 'sovereign-of-the-jianghu',
-    version: 1,
+    version: 2,
     savedAt: nowMs,
     state,
   };
@@ -17,7 +94,7 @@ export function deserializeSave(raw: string): GameState {
   if (
     !parsed ||
     parsed.schema !== 'sovereign-of-the-jianghu' ||
-    parsed.version !== 1 ||
+    (parsed.version !== 1 && parsed.version !== 2) ||
     !parsed.state ||
     !parsed.state.cultivator ||
     !parsed.state.stronghold ||
@@ -25,7 +102,7 @@ export function deserializeSave(raw: string): GameState {
   ) {
     throw new Error('Invalid save file format or unsupported schema version.');
   }
-  return parsed.state;
+  return hydrateV2State(structuredClone(parsed.state) as unknown as Record<string, unknown>);
 }
 
 export function saveToLocalStorage(state: GameState): void {

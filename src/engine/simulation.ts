@@ -1,34 +1,45 @@
 import {
   ACTION_TRAINING_SECONDS,
+  COMPANIONS,
   DILEMMAS,
   FACTIONS_CONFIG,
   MAX_SEASON_PASSIVE_SECONDS,
   REALMS_CONFIG,
   SEASONS,
+  getBusinessDef,
+  getCompanionDef,
   getDilemmaDef,
   getFateTrait,
   getItemDef,
   getManualDef,
   getRankTitle,
   getRealm,
+  getRecipeDef,
   getRootTier,
+  getSecretRealmDef,
 } from './data';
 import {
   calcBreakthroughBreakdown,
+  calcCombatRating,
   calcHallUpgradeCost,
   calcQiPerTick,
   calcSeasonalIncome,
   calcSubRealmStepCost,
   clamp,
   formatRealmLabel,
+  getAlignmentBand,
 } from './formulas';
+import { buildDefaultRivals } from './storage';
 import type {
+  AuctionLot,
+  AuctionState,
   CharacterCreationConfig,
   GameState,
   HallId,
   HistoryEntry,
   OrgArchetypeId,
   PathProgress,
+  RootTierId,
   ShopId,
   TechniqueSlot,
 } from './types';
@@ -115,7 +126,7 @@ export function createInitialGameState(
   }
 
   const state: GameState = {
-    version: 1,
+    version: 2,
     cultivator: {
       id: `cult_${nowMs.toString(36)}`,
       name: config.name.trim() || 'Xiao Chen',
@@ -135,6 +146,7 @@ export function createInitialGameState(
       pillToxicity: 0,
       spiritStones: trait.startingSpiritStones,
       contribution: 0,
+      rumors: 0,
       qiPath: { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false },
       bodyPath: { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false },
       qiReserve: 120,
@@ -168,6 +180,16 @@ export function createInitialGameState(
       dilemmaResolvedChoice: null,
       seenDilemmaIds: [DILEMMAS[0].id],
     },
+    businesses: [],
+    relationships: {
+      companions: COMPANIONS.map((c) => ({ id: c.id, affinity: 10, married: false })),
+      spouseId: null,
+      marriageType: null,
+      heirs: [],
+    },
+    rivals: buildDefaultRivals(),
+    auction: generateSeasonalAuction(1, 0),
+    activeExpedition: null,
     historyBook: [],
     lastEventMessage: null,
   };
@@ -497,18 +519,68 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
     next = resolveDilemma(next, dilemma.defaultChoiceIndex);
   }
 
-  // Seasonal settlement: income, natural decay, toxicity ease
+  // Seasonal settlement: income (wages & upkeep deducted before profit), special business yields
   const income = calcSeasonalIncome(next);
-  next.cultivator.spiritStones += income;
+  next.cultivator.spiritStones = Math.max(0, next.cultivator.spiritStones + income);
+
+  for (const owned of next.businesses) {
+    const def = getBusinessDef(owned.businessId);
+    if (!def) continue;
+    const operating = owned.hasManager || owned.administeredThisSeason;
+    if (operating) {
+      if (def.karmaShift) {
+        next.cultivator.karma = clamp(next.cultivator.karma + def.karmaShift, -100, 100);
+      }
+      if (def.specialYield === 'rumors') {
+        next.cultivator.rumors += def.specialAmount;
+      } else if (def.specialYield === 'contribution') {
+        next.cultivator.contribution += def.specialAmount;
+      } else if (def.specialYield.startsWith('item:')) {
+        const itemId = def.specialYield.slice(5);
+        next.cultivator.inventory[itemId] = (next.cultivator.inventory[itemId] ?? 0) + def.specialAmount;
+      }
+    }
+    owned.administeredThisSeason = false;
+  }
 
   const trait = getFateTrait(next.cultivator.fateTraitId);
   const arrayDecay = Math.floor(next.stronghold.halls.mountain_array / 2);
-  const hdDecay = (trait.heartDemonDecay ?? 0) + arrayDecay;
+  const marriageDecay = next.relationships.marriageType === 'love' && next.relationships.spouseId ? 3 : 0;
+  const hdDecay = (trait.heartDemonDecay ?? 0) + arrayDecay + marriageDecay;
   if (hdDecay > 0) {
     next.cultivator.heartDemons = clamp(next.cultivator.heartDemons - hdDecay, 0, 100);
   }
   if (next.cultivator.pillToxicity > 0) {
     next.cultivator.pillToxicity = clamp(next.cultivator.pillToxicity - 3, 0, 100);
+  }
+
+  // Rival Organizations AI tick
+  const playerBand = getAlignmentBand(next.cultivator.karma);
+  for (let idx = 0; idx < next.rivals.length; idx++) {
+    const rv = next.rivals[idx];
+    const orgDef = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === rv.orgId);
+    if (!orgDef) continue;
+    if (rv.nonAggressionSeasons > 0) rv.nonAggressionSeasons -= 1;
+    rv.treasury += 40 + rv.spiritVeins * 25;
+    rv.power += 12 + rv.spiritVeins * 6;
+    const alignDrift = orgDef.alignment === playerBand ? 1 : orgDef.alignment === 'neutral' ? 0 : -1;
+    rv.attitude = clamp(rv.attitude + alignDrift, -100, 100);
+
+    if ((next.calendar.year + next.calendar.seasonIndex + idx) % 4 === 0) {
+      const actionRoll = (next.calendar.year * 7 + idx * 3 + next.calendar.seasonIndex) % 3;
+      if (actionRoll === 0 && rv.treasury >= 260) {
+        rv.treasury -= 220;
+        rv.spiritVeins += 1;
+        rv.lastAction = 'Claimed a new minor spirit vein.';
+        appendHistory(next, 'rival', `${orgDef.name} secured a new minor spirit vein (Veins: ${rv.spiritVeins}).`);
+      } else if (actionRoll === 1) {
+        rv.power += 45;
+        rv.lastAction = 'Held outer disciple trials.';
+      } else {
+        rv.treasury += 90;
+        rv.lastAction = 'Expanded caravan trade routes.';
+      }
+    }
   }
 
   // Advance calendar
@@ -530,6 +602,22 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
       return next;
     }
 
+    // Age heirs at Winter close and awaken blended Spiritual Roots at Age 10
+    for (const heir of next.relationships.heirs) {
+      heir.age += 1;
+      if (heir.age === 10 && !heir.rootTier) {
+        const spouse = next.relationships.spouseId ? getCompanionDef(next.relationships.spouseId) : undefined;
+        heir.rootTier = blendRootTier(next.cultivator.rootTier, spouse?.rootTier ?? 'mixed');
+        const combined = [...new Set([...next.cultivator.rootElements, ...(spouse?.elements ?? [])])];
+        heir.elements = combined.slice(0, heir.rootTier === 'mortal' ? 5 : heir.rootTier === 'mixed' ? 3 : heir.rootTier === 'dual' ? 2 : 1);
+        appendHistory(
+          next,
+          'family',
+          `Heir ${heir.name} awakened a blended ${getRootTier(heir.rootTier).name} at Age 10.`,
+        );
+      }
+    }
+
     if (next.cultivator.age === 13) {
       appendHistory(next, 'life', 'Entered the Apprentice years (Age 13). Organization ranks are now open.');
     } else if (next.cultivator.age === 16) {
@@ -548,7 +636,8 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   next.calendar.seasonQiRate = calcQiPerTick(next);
   next.calendar.activeDilemmaId = pickNextDilemma(next);
   next.calendar.dilemmaResolvedChoice = null;
-  next.lastEventMessage = `Entered Year ${next.calendar.year}, ${SEASONS[next.calendar.seasonIndex]}. Settled +${income} Spirit Stones.`;
+  next.auction = generateSeasonalAuction(next.calendar.year, next.calendar.seasonIndex);
+  next.lastEventMessage = `Entered Year ${next.calendar.year}, ${SEASONS[next.calendar.seasonIndex]}. Settled ${income >= 0 ? '+' : ''}${income} Spirit Stones.`;
   return next;
 }
 
@@ -779,5 +868,367 @@ export function equipManual(input: GameState, manualId: string): GameState {
     next.cultivator.equippedSlots[def.slot] = def.id;
     next.lastEventMessage = `Equipped ${def.name} in ${def.slot.replace('_', ' ')} slot.`;
   }
+  return next;
+}
+
+// ===================== PHASE 2 (V2 DEEP SANDBOX) =====================
+
+const ROOT_RANK: RootTierId[] = ['mortal', 'mixed', 'dual', 'heavenly', 'variant'];
+
+function blendRootTier(a: RootTierId, b: RootTierId): RootTierId {
+  const idx = Math.round((ROOT_RANK.indexOf(a) + ROOT_RANK.indexOf(b)) / 2);
+  return ROOT_RANK[clamp(idx, 0, ROOT_RANK.length - 1)];
+}
+
+export function generateSeasonalAuction(year: number, seasonIndex: number): AuctionState {
+  const rotation = [
+    { kind: 'item' as const, refId: 'golden_bell_talisman', base: 520, bidder: 'Lin Merchant Clan', max: 760 },
+    { kind: 'item' as const, refId: 'herb_qi_1000yr', base: 420, bidder: 'Azure Cloud Sect', max: 640 },
+    { kind: 'manual' as const, refId: 'nine_heavens_thunder', base: 1150, bidder: 'Iron-Blood Sword Clan', max: 1650 },
+    { kind: 'item' as const, refId: 'longevity_peach_elixir', base: 780, bidder: 'Golden Lotus Temple', max: 1180 },
+    { kind: 'manual' as const, refId: 'jade_sword_verse', base: 340, bidder: 'Shadow Beggar Guild', max: 520 },
+  ];
+  const lots: AuctionLot[] = [0, 1, 2].map((i) => {
+    const pick = rotation[(year + seasonIndex + i) % rotation.length];
+    return {
+      id: `lot_${year}_${seasonIndex}_${i}`,
+      kind: pick.kind,
+      refId: pick.refId,
+      currentBid: pick.base,
+      leadingBidder: pick.bidder,
+      rivalMaxBid: pick.max,
+      closed: false,
+      wonByPlayer: false,
+    };
+  });
+  return { year, seasonIndex, lots };
+}
+
+export function buyBusiness(input: GameState, businessId: string): GameState {
+  if (!input.cultivator.alive || input.cultivator.age < 16) return input;
+  if (input.businesses.some((b) => b.businessId === businessId)) return input;
+  const def = getBusinessDef(businessId);
+  if (!def || input.cultivator.spiritStones < def.purchaseCost) return input;
+
+  const next = cloneState(input);
+  next.cultivator.spiritStones -= def.purchaseCost;
+  next.businesses.push({
+    businessId: def.id,
+    level: 1,
+    hasManager: true,
+    administeredThisSeason: false,
+  });
+  appendHistory(next, 'economy', `Acquired ${def.name} in Qiyun Mountain City for ${def.purchaseCost} Spirit Stones.`);
+  next.lastEventMessage = `Acquired ${def.name}! Manager appointed to handle daily operations.`;
+  return next;
+}
+
+export function toggleBusinessManager(input: GameState, businessId: string): GameState {
+  const next = cloneState(input);
+  const owned = next.businesses.find((b) => b.businessId === businessId);
+  if (!owned) return input;
+  owned.hasManager = !owned.hasManager;
+  const def = getBusinessDef(businessId);
+  next.lastEventMessage = `${def?.name ?? businessId}: manager ${owned.hasManager ? 'hired' : 'dismissed'}.`;
+  return next;
+}
+
+export function administerBusiness(input: GameState, businessId: string): GameState {
+  if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  const owned = input.businesses.find((b) => b.businessId === businessId);
+  if (!owned || owned.administeredThisSeason) return input;
+
+  const next = cloneState(input);
+  const target = next.businesses.find((b) => b.businessId === businessId)!;
+  target.administeredThisSeason = true;
+  next.calendar.actionsRemaining -= 1;
+  const def = getBusinessDef(businessId);
+  next.lastEventMessage = `Personally oversaw ${def?.name ?? businessId} for this season.`;
+  return next;
+}
+
+export function courtCompanion(input: GameState, companionId: string): GameState {
+  if (!input.cultivator.alive || input.cultivator.age < 16 || input.calendar.actionsRemaining <= 0) return input;
+  if (input.cultivator.spiritStones < 40) return input;
+  const def = getCompanionDef(companionId);
+  if (!def) return input;
+
+  const next = cloneState(input);
+  next.calendar.actionsRemaining -= 1;
+  next.cultivator.spiritStones -= 40;
+  let rec = next.relationships.companions.find((c) => c.id === companionId);
+  if (!rec) {
+    rec = { id: companionId, affinity: 10, married: false };
+    next.relationships.companions.push(rec);
+  }
+  rec.affinity = clamp(rec.affinity + 25, 0, 100);
+  next.lastEventMessage = `Shared tea with ${def.name}. Affinity rose to ${rec.affinity}/100.`;
+  return next;
+}
+
+export function marryCompanion(
+  input: GameState,
+  companionId: string,
+  type: 'love' | 'political',
+): GameState {
+  if (!input.cultivator.alive || input.cultivator.age < 16 || input.relationships.spouseId) return input;
+  const def = getCompanionDef(companionId);
+  const rec = input.relationships.companions.find((c) => c.id === companionId);
+  if (!def || !rec) return input;
+  if (type === 'love' && rec.affinity < 80) return input;
+
+  const next = cloneState(input);
+  const targetRec = next.relationships.companions.find((c) => c.id === companionId)!;
+  targetRec.married = true;
+  next.relationships.spouseId = companionId;
+  next.relationships.marriageType = type;
+
+  if (type === 'political') {
+    next.cultivator.spiritStones += def.dowryStones;
+    if (def.dowryManualId && !next.cultivator.ownedManuals.some((m) => m.id === def.dowryManualId)) {
+      next.cultivator.ownedManuals.push({ id: def.dowryManualId, mastery: 'Beginner', progress: 0 });
+    }
+    const rival = next.rivals.find((r) => r.orgId === def.orgId);
+    if (rival) {
+      rival.nonAggressionSeasons = Math.max(rival.nonAggressionSeasons, 40);
+      rival.attitude = clamp(rival.attitude + 30, -100, 100);
+    }
+    appendHistory(
+      next,
+      'family',
+      `Formed a political marriage with ${def.name}, securing a 10-year Non-Aggression Pact and +${def.dowryStones} Spirit Stone dowry.`,
+    );
+    next.lastEventMessage = `Wed ${def.name} in a political alliance (+${def.dowryStones} Stones & 10-year NAP).`;
+  } else {
+    next.calendar.seasonQiRate = calcQiPerTick(next);
+    appendHistory(
+      next,
+      'family',
+      `Took ${def.name} as Dao Companion (+40% Dual Cultivation Qi rate & Heart-Demon soothing).`,
+    );
+    next.lastEventMessage = `Bonded with ${def.name} as Dao Companion (+40% Dual Cultivation Qi!).`;
+  }
+  return next;
+}
+
+export function conceiveOrAdoptHeir(input: GameState, heirName: string): GameState {
+  if (!input.cultivator.alive || !input.relationships.spouseId) return input;
+  if (input.relationships.heirs.length >= 3) return input;
+  const cleanName = heirName.trim();
+  if (!cleanName) return input;
+
+  const next = cloneState(input);
+  next.relationships.heirs.push({
+    id: `heir_${Date.now().toString(36)}_${next.relationships.heirs.length}`,
+    name: cleanName,
+    age: 0,
+    rootTier: null,
+    elements: [],
+    aptitude: 40,
+    cultivationLevel: 0,
+  });
+  appendHistory(next, 'family', `Welcomed heir ${cleanName} into the household. Spiritual Root awakens at Age 10.`);
+  next.lastEventMessage = `Welcomed heir ${cleanName}. Root awakens at Age 10.`;
+  return next;
+}
+
+export function tutorHeir(input: GameState, heirId: string): GameState {
+  if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  const heir = input.relationships.heirs.find((h) => h.id === heirId);
+  if (!heir) return input;
+
+  const next = cloneState(input);
+  const target = next.relationships.heirs.find((h) => h.id === heirId)!;
+  next.calendar.actionsRemaining -= 1;
+  target.aptitude = clamp(target.aptitude + 10, 0, 100);
+  target.cultivationLevel += 1;
+  next.lastEventMessage = `Tutored ${target.name} (Aptitude ${target.aptitude}, Lv.${target.cultivationLevel}).`;
+  return next;
+}
+
+export function refinePill(
+  input: GameState,
+  recipeId: string,
+  rng: () => number = Math.random,
+): GameState {
+  if (!input.cultivator.alive) return input;
+  const recipe = getRecipeDef(recipeId);
+  if (!recipe) return input;
+  if (input.cultivator.spiritStones < recipe.stoneCost) return input;
+  if ((input.cultivator.inventory[recipe.herbId] ?? 0) < recipe.herbQty) return input;
+
+  const next = cloneState(input);
+  next.cultivator.spiritStones -= recipe.stoneCost;
+  next.cultivator.inventory[recipe.herbId] -= recipe.herbQty;
+  if (next.cultivator.inventory[recipe.herbId] <= 0) {
+    delete next.cultivator.inventory[recipe.herbId];
+  }
+
+  const hallLevel = next.stronghold.halls.alchemy_hall;
+  const roll = rng() * 100 + hallLevel * 12;
+  let qty = 1;
+  let quality = 'Standard';
+  if (roll >= 115) {
+    qty = 2;
+    quality = 'Perfect';
+  } else if (roll >= 85) {
+    quality = 'Pure';
+  } else if (roll >= 55) {
+    quality = 'Refined';
+  }
+
+  next.cultivator.inventory[recipe.outputItemId] = (next.cultivator.inventory[recipe.outputItemId] ?? 0) + qty;
+  const item = getItemDef(recipe.outputItemId);
+  next.lastEventMessage = `Refined ${qty}x ${item?.name ?? recipe.outputItemId} (${quality} cauldron batch).`;
+  return next;
+}
+
+export function placeAuctionBid(
+  input: GameState,
+  lotIndex: number,
+  rng: () => number = Math.random,
+): GameState {
+  if (!input.cultivator.alive) return input;
+  const lot = input.auction.lots[lotIndex];
+  if (!lot || lot.closed) return input;
+  const myBid = Math.round(lot.currentBid * 1.15);
+  if (input.cultivator.spiritStones < myBid) return input;
+
+  const next = cloneState(input);
+  const target = next.auction.lots[lotIndex];
+  target.currentBid = myBid;
+  target.leadingBidder = next.cultivator.name;
+
+  if (myBid >= target.rivalMaxBid || rng() < 0.35) {
+    next.cultivator.spiritStones -= myBid;
+    target.closed = true;
+    target.wonByPlayer = true;
+    if (target.kind === 'item') {
+      next.cultivator.inventory[target.refId] = (next.cultivator.inventory[target.refId] ?? 0) + 1;
+      const item = getItemDef(target.refId);
+      appendHistory(next, 'economy', `Won ${item?.name ?? target.refId} at the Seasonal Auction for ${myBid} Spirit Stones.`);
+      next.lastEventMessage = `Auction won! Claimed ${item?.name ?? target.refId} for ${myBid} Stones.`;
+    } else {
+      if (!next.cultivator.ownedManuals.some((m) => m.id === target.refId)) {
+        next.cultivator.ownedManuals.push({ id: target.refId, mastery: 'Beginner', progress: 0 });
+      }
+      const manual = getManualDef(target.refId);
+      appendHistory(next, 'economy', `Won manual "${manual?.name ?? target.refId}" at the Seasonal Auction for ${myBid} Spirit Stones.`);
+      next.lastEventMessage = `Auction won! Claimed ${manual?.name ?? target.refId} for ${myBid} Stones.`;
+    }
+  } else {
+    const counterBid = Math.min(target.rivalMaxBid, Math.round(myBid * 1.1));
+    target.currentBid = counterBid;
+    target.leadingBidder = 'Rival Elder';
+    next.lastEventMessage = `Outbid! A rival elder raised the bid to ${counterBid} Spirit Stones.`;
+  }
+  return next;
+}
+
+export function startExpedition(input: GameState, realmId: string): GameState {
+  if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  const realm = getSecretRealmDef(realmId);
+  if (!realm || input.cultivator.qiPath.tierIndex < realm.minTier) return input;
+
+  const next = cloneState(input);
+  next.calendar.actionsRemaining -= 1;
+  next.activeExpedition = {
+    realmId: realm.id,
+    stage: 1,
+    bankedStones: 0,
+    bankedItems: {},
+    bankedManuals: [],
+    status: 'active',
+    lastLog: `Entered ${realm.name} (${realm.stages[0].name}). Push deeper or extract safely.`,
+  };
+  return next;
+}
+
+export function calcExpeditionSurvivalOdds(state: GameState): number {
+  const exp = state.activeExpedition;
+  if (!exp || exp.status !== 'active') return 0;
+  const realm = getSecretRealmDef(exp.realmId);
+  const stageDef = realm?.stages[exp.stage - 1];
+  if (!stageDef) return 0;
+  const playerCP = calcCombatRating(state);
+  const powerDelta = (playerCP / stageDef.guardianCP - 1) * 45;
+  const rumorBonus = Math.min(15, state.cultivator.rumors * 3);
+  return Math.round(clamp(100 - stageDef.baseRisk + powerDelta + rumorBonus, 15, 96));
+}
+
+export function pushExpeditionStage(
+  input: GameState,
+  rng: () => number = Math.random,
+): GameState {
+  const exp = input.activeExpedition;
+  if (!input.cultivator.alive || !exp || exp.status !== 'active') return input;
+  const realm = getSecretRealmDef(exp.realmId);
+  const stageDef = realm?.stages[exp.stage - 1];
+  if (!realm || !stageDef) return input;
+
+  const survivalOdds = calcExpeditionSurvivalOdds(input);
+  const roll = rng() * 100;
+  const next = cloneState(input);
+  const nextExp = next.activeExpedition!;
+
+  if (roll < survivalOdds) {
+    nextExp.bankedStones += stageDef.stones;
+    nextExp.bankedItems[stageDef.herbId] = (nextExp.bankedItems[stageDef.herbId] ?? 0) + 1;
+    if (stageDef.rareManualId && !nextExp.bankedManuals.includes(stageDef.rareManualId)) {
+      nextExp.bankedManuals.push(stageDef.rareManualId);
+    }
+    if (nextExp.stage >= 5) {
+      nextExp.lastLog = `Cleared Stage 5 (${stageDef.name})! All relics extracted cleanly.`;
+      return extractExpedition(next, false);
+    }
+    nextExp.stage += 1;
+    nextExp.lastLog = `Cleared ${stageDef.name} (+${stageDef.stones} Stones & herb). Ready for Stage ${nextExp.stage}.`;
+    next.lastEventMessage = nextExp.lastLog;
+    return next;
+  }
+
+  nextExp.status = 'defeated';
+  nextExp.bankedStones = 0;
+  nextExp.bankedItems = {};
+  nextExp.bankedManuals = [];
+  next.cultivator.heartDemons = clamp(next.cultivator.heartDemons + 6, 0, 100);
+  if (!next.cultivator.isEternal) {
+    next.cultivator.lifespan = Math.max(next.cultivator.age, next.cultivator.lifespan - 3);
+  }
+  nextExp.lastLog = `Ambush on Stage ${nextExp.stage} (${stageDef.name})! Fled empty-handed (+6 Heart Demons, -3 yrs).`;
+  appendHistory(next, 'expedition', `Driven out of ${realm.name} on Stage ${nextExp.stage}. Unextracted relics lost.`);
+  next.lastEventMessage = nextExp.lastLog;
+  return next;
+}
+
+export function extractExpedition(input: GameState, useEscapeTalisman = false): GameState {
+  const exp = input.activeExpedition;
+  if (!exp || exp.status !== 'active') return input;
+  const realm = getSecretRealmDef(exp.realmId);
+  const next = cloneState(input);
+  const nextExp = next.activeExpedition!;
+
+  if (useEscapeTalisman) {
+    if ((next.cultivator.inventory.thousand_li_escape ?? 0) <= 0) return input;
+    next.cultivator.inventory.thousand_li_escape -= 1;
+    if (next.cultivator.inventory.thousand_li_escape <= 0) {
+      delete next.cultivator.inventory.thousand_li_escape;
+    }
+  }
+
+  next.cultivator.spiritStones += nextExp.bankedStones;
+  for (const [id, qty] of Object.entries(nextExp.bankedItems)) {
+    next.cultivator.inventory[id] = (next.cultivator.inventory[id] ?? 0) + qty;
+  }
+  for (const manualId of nextExp.bankedManuals) {
+    if (!next.cultivator.ownedManuals.some((m) => m.id === manualId)) {
+      next.cultivator.ownedManuals.push({ id: manualId, mastery: 'Beginner', progress: 0 });
+    }
+  }
+  nextExp.status = 'extracted';
+  const note = `Extracted from ${realm?.name ?? exp.realmId} with +${nextExp.bankedStones} Stones and ${Object.values(nextExp.bankedItems).reduce((a, b) => a + b, 0)} herb(s).`;
+  nextExp.lastLog = note;
+  appendHistory(next, 'expedition', note);
+  next.lastEventMessage = note;
   return next;
 }

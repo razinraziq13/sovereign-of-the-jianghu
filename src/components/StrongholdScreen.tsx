@@ -27,6 +27,8 @@ interface StrongholdScreenProps {
   onPromoteRank: () => void;
   onUpgradeHall: (hallId: HallId) => void;
   onRunSeclusion: (seasons: number, stewardName: string) => void;
+  onOpenAlchemy: () => void;
+  onOpenFamily: () => void;
 }
 
 const HALL_PINS: Array<{
@@ -60,6 +62,8 @@ export function StrongholdScreen({
   onPromoteRank,
   onUpgradeHall,
   onRunSeclusion,
+  onOpenAlchemy,
+  onOpenFamily,
 }: StrongholdScreenProps) {
   const { cultivator, stronghold } = state;
   const [selectedHall, setSelectedHall] = useState<HallId | null>(null);
@@ -146,6 +150,20 @@ export function StrongholdScreen({
               <span>Seclusion</span>
             </span>
             <span className="map-pin-sub">闭关室</span>
+          </button>
+
+          {/* Family & Heirs pin */}
+          <button
+            type="button"
+            className="map-pin"
+            style={{ left: '51%', top: '80%' }}
+            onClick={onOpenFamily}
+          >
+            <span className="map-pin-plate">
+              <Heart size={14} color="var(--border-bright)" />
+              <span>Family & Heirs</span>
+            </span>
+            <span className="map-pin-sub">家眷</span>
           </button>
         </div>
       </div>
@@ -252,17 +270,32 @@ export function StrongholdScreen({
                   ? 'This hall has reached maximum mastery.'
                   : `Upgrade cost: ${formatNumber(activeHallCost)} Spirit Stones`}
               </span>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={activeHallLevel >= activeHallDef.maxLevel || cultivator.spiritStones < activeHallCost || !cultivator.alive}
-                onClick={() => {
-                  onUpgradeHall(activeHallDef.id);
-                  setSelectedHall(null);
-                }}
-              >
-                {activeHallLevel >= activeHallDef.maxLevel ? 'Maxed' : 'Upgrade Hall'}
-              </button>
+              <div className="row">
+                {activeHallDef.id === 'alchemy_hall' && (
+                  <button
+                    type="button"
+                    className="btn btn-jade"
+                    onClick={() => {
+                      setSelectedHall(null);
+                      onOpenAlchemy();
+                    }}
+                  >
+                    <FlaskConical size={14} />
+                    Open Cauldron
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={activeHallLevel >= activeHallDef.maxLevel || cultivator.spiritStones < activeHallCost || !cultivator.alive}
+                  onClick={() => {
+                    onUpgradeHall(activeHallDef.id);
+                    setSelectedHall(null);
+                  }}
+                >
+                  {activeHallLevel >= activeHallDef.maxLevel ? 'Maxed' : 'Upgrade Hall'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

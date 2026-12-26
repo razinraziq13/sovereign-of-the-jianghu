@@ -1,29 +1,45 @@
 import { useEffect, useState } from 'react';
+import { AlchemyModal } from './components/AlchemyModal';
 import { BottomNav } from './components/BottomNav';
+import { BusinessModal } from './components/BusinessModal';
 import { CityHubScreen } from './components/CityHubScreen';
 import { CreationScreen } from './components/CreationScreen';
+import { FamilyModal } from './components/FamilyModal';
 import { HistoryModal } from './components/HistoryModal';
 import { InventoryModal } from './components/InventoryModal';
 import { SanctuaryScreen } from './components/SanctuaryScreen';
 import { SaveModal } from './components/SaveModal';
+import { SecretRealmModal } from './components/SecretRealmModal';
 import { SkillsModal } from './components/SkillsModal';
 import { StrongholdScreen } from './components/StrongholdScreen';
 import { TopHud } from './components/TopHud';
 import { getAlignmentBand } from './engine/formulas';
 import {
+  administerBusiness,
   advanceSeason,
   allocateQi,
   attemptMajorBreakthrough,
+  buyBusiness,
   buyShopItem,
+  conceiveOrAdoptHeir,
+  courtCompanion,
   createInitialGameState,
   creditPassiveQi,
   equipManual,
+  extractExpedition,
   foundOrganization,
   joinOrganization,
+  marryCompanion,
   performAction,
+  placeAuctionBid,
   promoteRank,
+  pushExpeditionStage,
+  refinePill,
   resolveDilemma,
   runSeclusion,
+  startExpedition,
+  toggleBusinessManager,
+  tutorHeir,
   upgradeHall,
   useConsumable,
 } from './engine/simulation';
@@ -38,6 +54,10 @@ export default function App() {
   const [showHistory, setShowHistory] = useState(false);
   const [showSkills, setShowSkills] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
+  const [showBusinesses, setShowBusinesses] = useState(false);
+  const [showFamily, setShowFamily] = useState(false);
+  const [showAlchemy, setShowAlchemy] = useState(false);
+  const [showRealms, setShowRealms] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
 
   const alignmentBand = state ? getAlignmentBand(state.cultivator.karma) : 'neutral';
@@ -64,7 +84,6 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [Boolean(state), state?.cultivator.alive]);
 
-  // Auto-fade transient toast messages after 4.5s so the panorama stays clean
   useEffect(() => {
     if (!state?.lastEventMessage) return;
     const id = window.setTimeout(() => {
@@ -169,6 +188,7 @@ export default function App() {
               setState((prev) => (prev ? resolveDilemma(prev, choiceIdx) : prev))
             }
             onAdvanceSeason={() => setState((prev) => (prev ? advanceSeason(prev, Date.now()) : prev))}
+            onOpenRealms={() => setShowRealms(true)}
           />
         )}
 
@@ -182,6 +202,8 @@ export default function App() {
             onRunSeclusion={(seasons, steward) =>
               setState((prev) => (prev ? runSeclusion(prev, seasons, steward, Date.now()).state : prev))
             }
+            onOpenAlchemy={() => setShowAlchemy(true)}
+            onOpenFamily={() => setShowFamily(true)}
           />
         )}
 
@@ -189,7 +211,11 @@ export default function App() {
           <CityHubScreen
             state={state}
             onBuyItem={(shopId, refId) => setState((prev) => (prev ? buyShopItem(prev, shopId, refId) : prev))}
+            onBidAuction={(lotIdx) => setState((prev) => (prev ? placeAuctionBid(prev, lotIdx) : prev))}
             onOpenInventory={() => setShowInventory(true)}
+            onOpenBusinesses={() => setShowBusinesses(true)}
+            onOpenRealms={() => setShowRealms(true)}
+            onOpenFamily={() => setShowFamily(true)}
           />
         )}
 
@@ -226,6 +252,45 @@ export default function App() {
             state={state}
             onClose={() => setShowInventory(false)}
             onUseItem={(itemId) => setState((prev) => (prev ? useConsumable(prev, itemId) : prev))}
+          />
+        )}
+
+        {showBusinesses && (
+          <BusinessModal
+            state={state}
+            onClose={() => setShowBusinesses(false)}
+            onBuyBusiness={(id) => setState((prev) => (prev ? buyBusiness(prev, id) : prev))}
+            onToggleManager={(id) => setState((prev) => (prev ? toggleBusinessManager(prev, id) : prev))}
+            onAdminister={(id) => setState((prev) => (prev ? administerBusiness(prev, id) : prev))}
+          />
+        )}
+
+        {showFamily && (
+          <FamilyModal
+            state={state}
+            onClose={() => setShowFamily(false)}
+            onCourt={(id) => setState((prev) => (prev ? courtCompanion(prev, id) : prev))}
+            onMarry={(id, type) => setState((prev) => (prev ? marryCompanion(prev, id, type) : prev))}
+            onWelcomeHeir={(name) => setState((prev) => (prev ? conceiveOrAdoptHeir(prev, name) : prev))}
+            onTutorHeir={(id) => setState((prev) => (prev ? tutorHeir(prev, id) : prev))}
+          />
+        )}
+
+        {showAlchemy && (
+          <AlchemyModal
+            state={state}
+            onClose={() => setShowAlchemy(false)}
+            onRefinePill={(recipeId) => setState((prev) => (prev ? refinePill(prev, recipeId) : prev))}
+          />
+        )}
+
+        {showRealms && (
+          <SecretRealmModal
+            state={state}
+            onClose={() => setShowRealms(false)}
+            onStartExpedition={(realmId) => setState((prev) => (prev ? startExpedition(prev, realmId) : prev))}
+            onPushStage={() => setState((prev) => (prev ? pushExpeditionStage(prev) : prev))}
+            onExtract={(useTalisman) => setState((prev) => (prev ? extractExpedition(prev, useTalisman) : prev))}
           />
         )}
 

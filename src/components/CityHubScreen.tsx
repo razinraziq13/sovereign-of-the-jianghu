@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Backpack, Coins, Eye, Gavel, Lock, Store, Users, X } from 'lucide-react';
+import { Backpack, Building2, Coins, Compass, Eye, Gavel, Heart, Lock, Store, Users, X } from 'lucide-react';
 import { FACTIONS_CONFIG, MANUALS_CONFIG, getArchetype, getItemDef, getManualDef } from '../engine/data';
 import { formatNumber } from '../engine/formulas';
 import type { GameState, ShopId } from '../engine/types';
@@ -7,30 +7,45 @@ import type { GameState, ShopId } from '../engine/types';
 interface CityHubScreenProps {
   state: GameState;
   onBuyItem: (shopId: ShopId, refId: string) => void;
+  onBidAuction: (lotIndex: number) => void;
   onOpenInventory: () => void;
+  onOpenBusinesses: () => void;
+  onOpenRealms: () => void;
+  onOpenFamily: () => void;
 }
 
 type HubModal = ShopId | 'factions' | null;
 
 const CITY_PINS: Array<{
-  id: ShopId | 'factions' | 'satchel';
+  id: ShopId | 'factions' | 'satchel' | 'businesses' | 'realms' | 'family';
   label: string;
   hanzi: string;
   left: string;
   top: string;
   icon: typeof Store;
 }> = [
-  { id: 'city_shop', label: 'City Shop', hanzi: '坊市', left: '26%', top: '42%', icon: Store },
-  { id: 'sect_pavilion', label: 'Treasure Pavilion', hanzi: '藏宝阁', left: '52%', top: '26%', icon: Coins },
-  { id: 'seasonal_auction', label: 'Seasonal Auction', hanzi: '拍卖行', left: '72%', top: '46%', icon: Gavel },
-  { id: 'black_market', label: 'Black Market', hanzi: '黑市', left: '22%', top: '70%', icon: Eye },
-  { id: 'factions', label: 'Rival Sects (8)', hanzi: '江湖势力', left: '50%', top: '64%', icon: Users },
-  { id: 'satchel', label: 'Satchel', hanzi: '行囊', left: '76%', top: '72%', icon: Backpack },
+  { id: 'city_shop', label: 'City Shop', hanzi: '坊市', left: '22%', top: '34%', icon: Store },
+  { id: 'businesses', label: 'Businesses (8)', hanzi: '商号', left: '36%', top: '52%', icon: Building2 },
+  { id: 'sect_pavilion', label: 'Treasure Pavilion', hanzi: '藏宝阁', left: '52%', top: '22%', icon: Coins },
+  { id: 'seasonal_auction', label: 'Seasonal Auction', hanzi: '拍卖行', left: '74%', top: '38%', icon: Gavel },
+  { id: 'realms', label: 'Secret Realms', hanzi: '秘境', left: '78%', top: '64%', icon: Compass },
+  { id: 'black_market', label: 'Black Market', hanzi: '黑市', left: '19%', top: '68%', icon: Eye },
+  { id: 'factions', label: 'Rival Sects (8)', hanzi: '江湖势力', left: '49%', top: '76%', icon: Users },
+  { id: 'family', label: 'Dao Companions', hanzi: '姻缘', left: '63%', top: '56%', icon: Heart },
+  { id: 'satchel', label: 'Satchel', hanzi: '行囊', left: '34%', top: '78%', icon: Backpack },
 ];
 
-export function CityHubScreen({ state, onBuyItem, onOpenInventory }: CityHubScreenProps) {
+export function CityHubScreen({
+  state,
+  onBuyItem,
+  onBidAuction,
+  onOpenInventory,
+  onOpenBusinesses,
+  onOpenRealms,
+  onOpenFamily,
+}: CityHubScreenProps) {
   const [modal, setModal] = useState<HubModal>(null);
-  const { cultivator, stronghold } = state;
+  const { cultivator, stronghold, auction, rivals } = state;
 
   const activeShop = modal && modal !== 'factions'
     ? MANUALS_CONFIG.shops.find((s) => s.id === modal) ?? null
@@ -51,7 +66,13 @@ export function CityHubScreen({ state, onBuyItem, onOpenInventory }: CityHubScre
               type="button"
               className="map-pin"
               style={{ left: pin.left, top: pin.top }}
-              onClick={() => (pin.id === 'satchel' ? onOpenInventory() : setModal(pin.id))}
+              onClick={() => {
+                if (pin.id === 'satchel') onOpenInventory();
+                else if (pin.id === 'businesses') onOpenBusinesses();
+                else if (pin.id === 'realms') onOpenRealms();
+                else if (pin.id === 'family') onOpenFamily();
+                else setModal(pin.id);
+              }}
             >
               <span className="map-pin-plate">
                 <Icon size={14} color="var(--border-bright)" />
@@ -65,12 +86,64 @@ export function CityHubScreen({ state, onBuyItem, onOpenInventory }: CityHubScre
 
       <div className="qi-progress-dock">
         <div className="qi-ticker">
-          Qiyun Mountain City · Click any pavilion to trade, inspect the eight factions, or visit the Black Market.
+          Qiyun Mountain City · Trade, bid in the live Seasonal Auction, manage 8 businesses, court Dao Companions, or enter 5-stage Secret Realms.
         </div>
       </div>
 
-      {/* Shop Modal */}
-      {activeShop && (
+      {/* Live Seasonal Auction Modal */}
+      {modal === 'seasonal_auction' && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Seasonal Auction">
+          <div className="modal-box ink-panel-strong stack" style={{ width: 'min(720px, 100%)' }}>
+            <div className="row-between">
+              <div>
+                <h2 className="section-title"><Gavel size={17} /> Seasonal Auction (Year {auction.year})</h2>
+                <div className="tiny">
+                  {formatNumber(cultivator.spiritStones)} Spirit Stones · Bid +15% to outbid rival Jianghu elders
+                </div>
+              </div>
+              <button type="button" className="icon-square-btn" onClick={() => setModal(null)} aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="stack" style={{ gap: 8 }}>
+              {auction.lots.map((lot, idx) => {
+                const def = lot.kind === 'manual' ? getManualDef(lot.refId) : getItemDef(lot.refId);
+                if (!def) return null;
+                const nextBid = Math.round(lot.currentBid * 1.15);
+                return (
+                  <div key={lot.id} className="list-row">
+                    <div style={{ flex: 1, minWidth: 190 }}>
+                      <div className="row" style={{ gap: 6 }}>
+                        <strong style={{ fontSize: 13 }}>{def.name}</strong>
+                        <span className="badge">{lot.kind}</span>
+                        {lot.closed && (
+                          <span className="badge badge-success">{lot.wonByPlayer ? 'Won!' : 'Closed'}</span>
+                        )}
+                      </div>
+                      <div className="tiny">{def.description}</div>
+                      <div className="tiny" style={{ marginTop: 2 }}>
+                        Current Bid: <strong>{lot.currentBid}</strong> Stones · Leading: {lot.leadingBidder}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={lot.closed || cultivator.spiritStones < nextBid || !cultivator.alive}
+                      onClick={() => onBidAuction(idx)}
+                    >
+                      {lot.closed ? 'Sold' : `Bid ${nextBid}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Standard Shop Modal (City Shop, Sect Pavilion, Black Market) */}
+      {activeShop && modal !== 'seasonal_auction' && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={activeShop.name}>
           <div className="modal-box ink-panel-strong stack" style={{ width: 'min(700px, 100%)' }}>
             <div className="row-between">
@@ -134,31 +207,45 @@ export function CityHubScreen({ state, onBuyItem, onOpenInventory }: CityHubScre
         </div>
       )}
 
-      {/* Rival Organizations Directory Modal */}
+      {/* Rival Organizations Live AI Directory */}
       {modal === 'factions' && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Eight Rival Organizations">
-          <div className="modal-box ink-panel-strong stack" style={{ width: 'min(740px, 100%)' }}>
+          <div className="modal-box ink-panel-strong stack" style={{ width: 'min(780px, 100%)' }}>
             <div className="row-between">
-              <h2 className="section-title">The Eight Starting Organizations of Canglan</h2>
+              <h2 className="section-title">The Eight Organizations of Canglan (Live AI)</h2>
               <button type="button" className="icon-square-btn" onClick={() => setModal(null)} aria-label="Close">
                 <X size={16} />
               </button>
             </div>
             <div className="grid-2">
-              {FACTIONS_CONFIG.rivalOrganizations.map((org) => (
-                <div key={org.id} className="ink-panel card-pad stack" style={{ gap: 4, padding: 12 }}>
-                  <div className="row-between">
-                    <strong className="font-display" style={{ fontSize: 13 }}>{org.name}</strong>
-                    <span className={`badge ${org.alignment === 'demonic' ? 'badge-danger' : org.alignment === 'righteous' ? 'badge-success' : ''}`}>
-                      {org.alignment}
-                    </span>
+              {FACTIONS_CONFIG.rivalOrganizations.map((org) => {
+                const live = rivals.find((r) => r.orgId === org.id);
+                return (
+                  <div key={org.id} className="ink-panel card-pad stack" style={{ gap: 4, padding: 12 }}>
+                    <div className="row-between">
+                      <strong className="font-display" style={{ fontSize: 13 }}>{org.name}</strong>
+                      <span className={`badge ${org.alignment === 'demonic' ? 'badge-danger' : org.alignment === 'righteous' ? 'badge-success' : ''}`}>
+                        {org.alignment}
+                      </span>
+                    </div>
+                    <div className="tiny">
+                      {getArchetype(org.archetype).name} · Leader: <strong>{org.leader}</strong>
+                    </div>
+                    {live && (
+                      <>
+                        <div className="tiny">
+                          Power: <strong>{formatNumber(live.power)}</strong> · Veins: <strong>{live.spiritVeins}</strong> · Treasury: <strong>{formatNumber(live.treasury)}</strong>
+                        </div>
+                        <div className="tiny">
+                          Attitude: <strong>{live.attitude}</strong>
+                          {live.nonAggressionSeasons > 0 ? ` · NAP: ${live.nonAggressionSeasons} szn` : ''}
+                        </div>
+                        <div className="tiny" style={{ color: 'var(--accent-strong)' }}>Latest: {live.lastAction}</div>
+                      </>
+                    )}
                   </div>
-                  <div className="tiny">
-                    {getArchetype(org.archetype).name} · Leader: <strong>{org.leader}</strong> · Tier {org.regionTier}
-                  </div>
-                  <div className="tiny">{org.focus}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

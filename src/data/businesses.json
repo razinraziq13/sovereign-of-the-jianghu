@@ -1,0 +1,108 @@
+{
+  "businesses": [
+    {
+      "id": "tavern_teahouse",
+      "name": "Tavern & Tea House",
+      "hanzi": "茶楼",
+      "purchaseCost": 180,
+      "upkeep": 15,
+      "managerWage": 20,
+      "baseProfit": 75,
+      "karmaShift": 0,
+      "specialYield": "rumors",
+      "specialAmount": 2,
+      "role": "Passively gathers Jianghu rumors (+2 rumors/season) that lower Secret Realm risk."
+    },
+    {
+      "id": "escort_agency",
+      "name": "Escort Agency (Biaoju)",
+      "hanzi": "镖局",
+      "purchaseCost": 280,
+      "upkeep": 25,
+      "managerWage": 30,
+      "baseProfit": 115,
+      "karmaShift": 2,
+      "specialYield": "contribution",
+      "specialAmount": 12,
+      "role": "Armed caravans earning steady Spirit Stones, +2 Karma, and +12 Contribution/season."
+    },
+    {
+      "id": "alchemy_apothecary",
+      "name": "Alchemy Apothecary",
+      "hanzi": "丹铺",
+      "purchaseCost": 340,
+      "upkeep": 30,
+      "managerWage": 35,
+      "baseProfit": 130,
+      "karmaShift": 1,
+      "specialYield": "item:qi_gathering_pill_mortal",
+      "specialAmount": 1,
+      "role": "Refines surplus herbs into profit and stocks 1 Qi Pill each active season."
+    },
+    {
+      "id": "spirit_forge",
+      "name": "Spirit Forge",
+      "hanzi": "灵炉",
+      "purchaseCost": 420,
+      "upkeep": 35,
+      "managerWage": 40,
+      "baseProfit": 145,
+      "karmaShift": 0,
+      "specialYield": "combat_bonus",
+      "specialAmount": 0.08,
+      "role": "Forges spirit-grade arms (+8% Combat Rating aura while operating)."
+    },
+    {
+      "id": "auction_house",
+      "name": "Auction House Share",
+      "hanzi": "拍卖行",
+      "purchaseCost": 900,
+      "upkeep": 60,
+      "managerWage": 75,
+      "baseProfit": 320,
+      "karmaShift": 0,
+      "specialYield": "rumors",
+      "specialAmount": 1,
+      "role": "Collects a 15% commission on rare manuals and relics in Qiyun Mountain City."
+    },
+    {
+      "id": "spirit_herb_farm",
+      "name": "Spirit Herb Farm / Mine",
+      "hanzi": "药园",
+      "purchaseCost": 300,
+      "upkeep": 20,
+      "managerWage": 25,
+      "baseProfit": 100,
+      "karmaShift": 0,
+      "specialYield": "item:herb_qi_100yr",
+      "specialAmount": 1,
+      "role": "Harvests steady Spirit Stones and 100-Year Qi Herbs every season."
+    },
+    {
+      "id": "gambling_den",
+      "name": "Gambling Den / Black Market",
+      "hanzi": "赌坊",
+      "purchaseCost": 380,
+      "upkeep": 30,
+      "managerWage": 35,
+      "baseProfit": 195,
+      "karmaShift": -4,
+      "specialYield": "rumors",
+      "specialAmount": 2,
+      "role": "High silver returns and debt leverage at a cost of -4 Karma per season."
+    },
+    {
+      "id": "shadow_brokerage",
+      "name": "Shadow Brokerage",
+      "hanzi": "暗阁",
+      "purchaseCost": 520,
+      "upkeep": 45,
+      "managerWage": 50,
+      "baseProfit": 240,
+      "karmaShift": -6,
+      "specialYield": "rumors",
+      "specialAmount": 3,
+      "role": "Monetizes covert contracts and intelligence (+3 rumors/season, -6 Karma)."
+    }
+  ]
+}

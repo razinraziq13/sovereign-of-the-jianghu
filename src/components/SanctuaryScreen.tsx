@@ -40,6 +40,7 @@ interface SanctuaryScreenProps {
   onPerformAction: (action: SeasonalActionKind) => void;
   onResolveDilemma: (choiceIndex: number) => void;
   onAdvanceSeason: () => void;
+  onOpenRealms: () => void;
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -53,6 +54,7 @@ export function SanctuaryScreen({
   onPerformAction,
   onResolveDilemma,
   onAdvanceSeason,
+  onOpenRealms,
 }: SanctuaryScreenProps) {
   const { cultivator, calendar } = state;
   const [showDilemma, setShowDilemma] = useState(false);
@@ -314,6 +316,7 @@ export function SanctuaryScreen({
         </div>
         <div className="qi-ticker">
           Year {calendar.year} · {SEASONS[calendar.seasonIndex]}: Absorbing mountain spirit Qi (+{calendar.seasonQiRate.toFixed(2)}/sec · {remainingSec}s left) · Breakthrough odds: {breakdown.finalOdds}%
+          {state.relationships?.marriageType === 'love' && state.relationships.spouseId ? ' · Dual Cultivation (+40% Qi)' : ''}
           {!cultivator.alive ? ' · Life concluded' : ''}
         </div>
       </div>
@@ -439,6 +442,24 @@ export function SanctuaryScreen({
                   <span className="badge">1 Action</span>
                 </button>
               ))}
+              <button
+                type="button"
+                className="list-row"
+                style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                onClick={() => {
+                  setShowActions(false);
+                  onOpenRealms();
+                }}
+              >
+                <div className="row">
+                  <Zap size={16} color="var(--accent-strong)" />
+                  <div>
+                    <strong style={{ fontSize: 13 }}>Enter 5-Stage Secret Realm</strong>
+                    <div className="tiny">Push-your-luck ruins for aged herbs, Spirit Stones & rare manuals.</div>
+                  </div>
+                </div>
+                <span className="badge">Expedition</span>
+              </button>
             </div>
           </div>
         </div>

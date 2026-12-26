@@ -208,6 +208,7 @@ export interface CultivatorState {
   pillToxicity: number; // 0..100
   spiritStones: number;
   contribution: number;
+  rumors: number;
   qiPath: PathProgress;
   bodyPath: PathProgress;
   qiReserve: number;
@@ -236,7 +237,7 @@ export interface HistoryEntry {
   year: number;
   season: Season;
   age: number;
-  category: 'life' | 'breakthrough' | 'dilemma' | 'organization' | 'economy' | 'seclusion';
+  category: 'life' | 'breakthrough' | 'dilemma' | 'organization' | 'economy' | 'seclusion' | 'family' | 'expedition' | 'rival';
   summary: string;
   faction?: string;
 }
@@ -254,18 +255,147 @@ export interface CalendarState {
   seenDilemmaIds: string[];
 }
 
+export interface BusinessDef {
+  id: string;
+  name: string;
+  hanzi: string;
+  purchaseCost: number;
+  upkeep: number;
+  managerWage: number;
+  baseProfit: number;
+  karmaShift: number;
+  specialYield: string;
+  specialAmount: number;
+  role: string;
+}
+
+export interface OwnedBusiness {
+  businessId: string;
+  level: number;
+  hasManager: boolean;
+  administeredThisSeason: boolean;
+}
+
+export interface CompanionDef {
+  id: string;
+  name: string;
+  gender: Gender;
+  orgId: string;
+  portraitPath: string;
+  rootTier: RootTierId;
+  elements: ElementId[];
+  dowryStones: number;
+  dowryManualId: string;
+  temperament: string;
+  bio: string;
+}
+
+export interface CompanionRecord {
+  id: string;
+  affinity: number; // 0..100
+  married: boolean;
+}
+
+export interface HeirRecord {
+  id: string;
+  name: string;
+  age: number;
+  rootTier: RootTierId | null; // null until Age 10 awakening
+  elements: ElementId[];
+  aptitude: number; // 0..100
+  cultivationLevel: number;
+}
+
+export interface RelationshipsState {
+  companions: CompanionRecord[];
+  spouseId: string | null;
+  marriageType: 'love' | 'political' | null;
+  heirs: HeirRecord[];
+}
+
+export interface RivalOrgState {
+  orgId: string;
+  power: number;
+  treasury: number;
+  spiritVeins: number;
+  attitude: number; // -100..100 toward player
+  nonAggressionSeasons: number;
+  lastAction: string;
+}
+
+export interface AuctionLot {
+  id: string;
+  kind: 'item' | 'manual';
+  refId: string;
+  currentBid: number;
+  leadingBidder: string;
+  rivalMaxBid: number;
+  closed: boolean;
+  wonByPlayer: boolean;
+}
+
+export interface AuctionState {
+  year: number;
+  seasonIndex: number;
+  lots: AuctionLot[];
+}
+
+export interface SecretRealmStageDef {
+  stage: number;
+  name: string;
+  guardianCP: number;
+  baseRisk: number;
+  stones: number;
+  herbId: string;
+  rareManualId?: string;
+}
+
+export interface SecretRealmDef {
+  id: string;
+  name: string;
+  hanzi: string;
+  minTier: number;
+  description: string;
+  stages: SecretRealmStageDef[];
+}
+
+export interface ExpeditionState {
+  realmId: string;
+  stage: number; // 1..5 next stage to push
+  bankedStones: number;
+  bankedItems: Record<string, number>;
+  bankedManuals: string[];
+  status: 'active' | 'extracted' | 'defeated';
+  lastLog: string;
+}
+
+export interface AlchemyRecipeDef {
+  id: string;
+  name: string;
+  herbId: string;
+  herbQty: number;
+  stoneCost: number;
+  outputItemId: string;
+  baseToxicity: number;
+}
+
 export interface GameState {
-  version: 1;
+  version: 2;
   cultivator: CultivatorState;
   stronghold: StrongholdState;
   calendar: CalendarState;
+  businesses: OwnedBusiness[];
+  relationships: RelationshipsState;
+  rivals: RivalOrgState[];
+  auction: AuctionState;
+  activeExpedition: ExpeditionState | null;
   historyBook: HistoryEntry[];
   lastEventMessage: string | null;
 }
 
 export interface SaveEnvelope {
   schema: 'sovereign-of-the-jianghu';
-  version: 1;
+  version: 1 | 2;
   savedAt: number;
   state: GameState;
 }

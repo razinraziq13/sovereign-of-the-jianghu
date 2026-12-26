@@ -2,6 +2,7 @@ import {
   BASE_QI_TICK,
   FACTIONS_CONFIG,
   REALMS_CONFIG,
+  getBusinessDef,
   getFateTrait,
   getManualDef,
   getRealm,
@@ -75,7 +76,8 @@ export function calcQiPerTick(state: GameState): number {
     : undefined;
   const veinBonus = trait.qiVeinBonus + (heartMethod?.qiRateBonus ?? 0);
   const pillBonus = state.cultivator.pillToxicity >= 80 ? -0.15 : 0;
-  return Number((BASE_QI_TICK * root.qiMultiplier * (1 + 0.25 * chamberLevel + veinBonus + pillBonus)).toFixed(2));
+  const dualCultMult = state.relationships?.marriageType === 'love' && state.relationships.spouseId ? 1.4 : 1.0;
+  return Number((BASE_QI_TICK * root.qiMultiplier * (1 + 0.25 * chamberLevel + veinBonus + pillBonus) * dualCultMult).toFixed(2));
 }
 
 export function comparePaths(a: PathProgress, b: PathProgress): number {
@@ -156,7 +158,12 @@ export function calcCombatRating(state: GameState): number {
   const elementMult = 1.0;
   const variantBonus = cultivator.rootTier === 'variant' ? 0.15 : 0;
   const forgeBonus = stronghold.halls.forging_pavilion * 0.04;
-  const daoBonus = (trait.daoCombatBonus ?? 0) + variantBonus + forgeBonus;
+  const businessForgeBonus = (state.businesses ?? []).some(
+    (b) => b.businessId === 'spirit_forge' && (b.hasManager || b.administeredThisSeason),
+  )
+    ? 0.08
+    : 0;
+  const daoBonus = (trait.daoCombatBonus ?? 0) + variantBonus + forgeBonus + businessForgeBonus;
   return Math.round((cpQi + 0.6 * cpBody) * techMult * elementMult * (1 + daoBonus));
 }
 
@@ -172,6 +179,13 @@ export function calcSeasonalIncome(state: GameState): number {
     income += rankInfo?.salary ?? 0;
     income += state.stronghold.halls.alchemy_hall * 20;
     income += state.stronghold.halls.treasury_vault * 35;
+  }
+  for (const owned of state.businesses ?? []) {
+    const def = getBusinessDef(owned.businessId);
+    if (!def) continue;
+    const operating = owned.hasManager || owned.administeredThisSeason;
+    const costs = def.upkeep + (owned.hasManager ? def.managerWage : 0);
+    income += (operating ? def.baseProfit * owned.level : 0) - costs;
   }
   return income;
 }
