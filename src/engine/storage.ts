@@ -29,6 +29,7 @@ export function buildDefaultRivals(): RivalOrgState[] {
 export function hydrateV3State(raw: Record<string, unknown>): GameState {
   const s = raw as unknown as GameState;
   s.version = 3;
+  if (s.cultivator.rootTier !== 'variant') s.cultivator.rootVariant = null;
   if (typeof s.cultivator.rumors !== 'number') {
     s.cultivator.rumors = 0;
   }

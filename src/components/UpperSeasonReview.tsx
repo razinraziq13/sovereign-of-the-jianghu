@@ -4,12 +4,13 @@ import { promisesDueThisSeason } from '../engine/people';
 import type { GameState } from '../engine/types';
 import { seasonNumber } from '../engine/people';
 
-export function UpperSeasonReview({ state, onAdvanceSeason, onResolveDilemma }: {
+export function UpperSeasonReview({ state, onAdvanceSeason, onResolveDilemma, onCancel }: {
   state: GameState;
+  onCancel?: () => void;
   onAdvanceSeason: (season: number) => void;
   onResolveDilemma: (choice: number) => void;
 }) {
-  const [reviewingSeason, setReviewingSeason] = useState<number | null>(null);
+  const [reviewingSeason, setReviewingSeason] = useState<number | null>(() => onCancel ? seasonNumber(state) : null);
   const currentSeason = seasonNumber(state);
   const unresolved = state.calendar.dilemmaResolvedChoice === null;
   const dilemma = getDilemmaDef(state.calendar.activeDilemmaId);
@@ -36,7 +37,7 @@ export function UpperSeasonReview({ state, onAdvanceSeason, onResolveDilemma }: 
           <p className="tiny">Advancing now breaks these promises. Return to People to fulfill them before the season ends.</p>
         </div>}
         <div className="row people-actions">
-          <button className="btn" onClick={() => setReviewingSeason(null)}>Cancel</button>
+          <button className="btn" onClick={() => onCancel ? onCancel() : setReviewingSeason(null)}>Cancel</button>
           <button className="btn btn-primary" disabled={unresolved || !state.cultivator.alive}
             onClick={() => onAdvanceSeason(currentSeason)}>{due.length ? 'Advance and break promises' : 'Confirm next season'}</button>
         </div>

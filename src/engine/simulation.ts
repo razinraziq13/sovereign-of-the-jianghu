@@ -44,7 +44,9 @@ import {
   tickDisciplesSeason,
   tickImperialCourtSeason,
 } from './system9';
-import { closePersonalRelationships, seasonNumber, settlePromises } from './people';
+import { closePersonalRelationships, promisesDueThisSeason, seasonNumber, settlePromises } from './people';
+import { prependHistory } from './history';
+import { awakenSuccessor } from './succession';
 import { settleCampaign } from './campaign';
 import { settleCrossing } from './crossings';
 import { settleProvince } from './province';
@@ -84,8 +86,8 @@ function makeHistoryEntry(
   };
 }
 
-function appendHistory(state: GameState, category: HistoryEntry['category'], summary: string): void {
-  state.historyBook = [makeHistoryEntry(state, category, summary), ...state.historyBook].slice(0, 200);
+function appendHistory(state: GameState, category: HistoryEntry['category'], summary: string, milestone = category === 'legacy'): void {
+  prependHistory(state, { ...makeHistoryEntry(state, category, summary), milestone });
 }
 
 function pickNextDilemma(state: GameState): string {
@@ -259,6 +261,7 @@ export function createInitialGameState(
     state,
     'life',
     `${state.cultivator.name} awakened a ${root.name} under the omen of ${trait.name} in Qinghe Prefecture.`,
+    true,
   );
   return state;
 }
@@ -382,7 +385,7 @@ export function allocateQi(input: GameState, kind: 'qi' | 'body', requestedAmoun
   next.cultivator.qiReserve = Math.max(0, next.cultivator.qiReserve - result.spent);
   if (result.reachedMastery) {
     if (kind === 'qi') next.cultivator.isEternal = true;
-    appendHistory(next, 'breakthrough', `Reached final mastery: ${formatRealmLabel(path, kind)}.`);
+    appendHistory(next, 'breakthrough', `Reached final mastery: ${formatRealmLabel(path, kind)}.`, true);
     next.lastEventMessage = `Mastery achieved: ${formatRealmLabel(path, kind)}!`;
   } else if (result.crossedBodyTier) {
     appendHistory(next, 'breakthrough', `Tempered physique safely into ${formatRealmLabel(path, 'body')}.`);
@@ -418,7 +421,7 @@ export function attemptMajorBreakthrough(
   if (breakdown.isFinalMastery) {
     next.cultivator.qiPath.mastered = true;
     next.cultivator.isEternal = true;
-    appendHistory(next, 'breakthrough', `Ascended to eternal mastery in ${formatRealmLabel(next.cultivator.qiPath, 'qi')}.`);
+    appendHistory(next, 'breakthrough', `Ascended to eternal mastery in ${formatRealmLabel(next.cultivator.qiPath, 'qi')}.`, true);
     next.lastEventMessage = 'Eternal mastery attained!';
     return { state: next, succeeded: true, odds: 100, roll: 0 };
   }
@@ -440,6 +443,7 @@ export function attemptMajorBreakthrough(
       next,
       'breakthrough',
       `Pierced the tribulation and entered ${formatRealmLabel(next.cultivator.qiPath, 'qi')}. ${bonusText}`,
+      true,
     );
     next.lastEventMessage = `Breakthrough succeeded! Entered ${formatRealmLabel(next.cultivator.qiPath, 'qi')} (${bonusText})`;
     return { state: next, succeeded: true, odds: breakdown.finalOdds, roll };
@@ -465,6 +469,8 @@ export function attemptMajorBreakthrough(
 export type SeasonalActionKind = 'meditate' | 'body_drill' | 'calm_mind' | 'study_manual' | 'sect_duty';
 
 export function performAction(input: GameState, action: SeasonalActionKind): GameState {
+  if (action === 'body_drill' && input.cultivator.bodyPath.mastered) return input;
+  if (action === 'calm_mind' && !input.cultivator.heartDemons && !input.cultivator.pillToxicity) return input;
   if (!input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
   const next = cloneState(input);
   next.calendar.actionsRemaining -= 1;
@@ -481,7 +487,7 @@ export function performAction(input: GameState, action: SeasonalActionKind): Gam
       appendHistory(next, 'breakthrough', `Body drills broke through into ${formatRealmLabel(next.cultivator.bodyPath, 'body')}.`);
       next.lastEventMessage = `Body drills forged ${formatRealmLabel(next.cultivator.bodyPath, 'body')}!`;
     } else {
-      next.lastEventMessage = `Drilled flesh and bone for ${Math.round(gain)} Body Qi.`;
+      next.lastEventMessage = `Drilled flesh and bone for ${Math.round(res.spent)} Body Qi.`;
     }
   } else if (action === 'calm_mind') {
     const arrayBonus = next.stronghold.halls.mountain_array >= 2 ? 4 : 0;
@@ -728,10 +734,13 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   return next;
 }
 
-export function advanceUpperSeason(input: GameState, reviewedSeason: number, nowMs = Date.now()): GameState {
-  if (!input.upperRealm.unlocked || seasonNumber(input) !== reviewedSeason ||
-      input.calendar.dilemmaResolvedChoice === null) return input;
+export function advanceReviewedSeason(input: GameState, reviewedSeason: number, nowMs = Date.now()): GameState {
+  if (seasonNumber(input) !== reviewedSeason || input.calendar.dilemmaResolvedChoice === null) return input;
   return advanceSeason(input, nowMs);
+}
+
+export function advanceUpperSeason(input: GameState, reviewedSeason: number, nowMs = Date.now()): GameState {
+  return input.upperRealm.unlocked ? advanceReviewedSeason(input, reviewedSeason, nowMs) : input;
 }
 
 export function runSeclusion(
@@ -744,13 +753,21 @@ export function runSeclusion(
     return { state: input, seasonsCompleted: 0, totalQiGained: 0 };
   }
 
+  if (input.upperRealm.unlocked || promisesDueThisSeason(input).length) {
+    const next = cloneState(input);
+    next.lastEventMessage = input.upperRealm.unlocked
+      ? 'Use the season review after ascending through the Heavenly Gate.'
+      : 'A promise expires this season. Resolve it or review the consequences before entering seclusion.';
+    return { state: next, seasonsCompleted: 0, totalQiGained: 0 };
+  }
+
   let next = cloneState(input);
   next.stronghold.stewardName = stewardName.trim() || next.stronghold.stewardName;
   let seasonsCompleted = 0;
   let totalQiGained = 0;
 
-  for (let i = 0; i < seasons; i++) {
-    if (!next.cultivator.alive) break;
+  for (let i = 0; i < Math.min(16, Math.floor(seasons)); i++) {
+    if (!next.cultivator.alive || promisesDueThisSeason(next).length) break;
     // Pay remaining passive allowance once
     const remainingSec = Math.max(0, MAX_SEASON_PASSIVE_SECONDS - next.calendar.seasonCreditedSeconds);
     const passiveGain = remainingSec * next.calendar.seasonQiRate;
@@ -772,14 +789,17 @@ export function runSeclusion(
   appendHistory(
     next,
     'seclusion',
-    `Emerged from ${seasonsCompleted} season(s) of closed-door seclusion under Steward ${next.stronghold.stewardName} (+${Math.round(totalQiGained)} Qi).`,
+    `${next.cultivator.alive ? 'Emerged from' : 'Died during'} closed-door seclusion under Steward ${next.stronghold.stewardName} after ${seasonsCompleted} season(s) (+${Math.round(totalQiGained)} Qi).`,
   );
-  next.lastEventMessage = `Seclusion ended after ${seasonsCompleted} season(s). Gained +${Math.round(totalQiGained)} Qi.`;
+  if (next.cultivator.alive) {
+    const interruption = promisesDueThisSeason(next).length ? ' Paused for a promise due this season.' : '';
+    next.lastEventMessage = `Seclusion ended after ${seasonsCompleted} season(s). Gained +${Math.round(totalQiGained)} Qi.${interruption}`;
+  }
   return { state: next, seasonsCompleted, totalQiGained };
 }
 
 export function joinOrganization(input: GameState, rivalOrgId: string): GameState {
-  if (!input.cultivator.alive || input.cultivator.age < 13) return input;
+  if (!input.cultivator.alive || input.cultivator.age < 13 || input.stronghold.orgId === rivalOrgId) return input;
   const org = FACTIONS_CONFIG.rivalOrganizations.find((o) => o.id === rivalOrgId);
   if (!org) return input;
   if (input.cultivator.karma < org.joinMinKarma || input.cultivator.karma > org.joinMaxKarma) {
@@ -812,7 +832,7 @@ export function foundOrganization(
     return input;
   }
   const cleanName = orgName.trim();
-  if (!cleanName) return input;
+  if (!cleanName || (input.stronghold.isFounder && input.stronghold.orgName?.toLowerCase() === cleanName.toLowerCase())) return input;
   const next = cloneState(input);
   next.cultivator.spiritStones -= 500;
   next.stronghold.orgId = `founded_${Date.now().toString(36)}`;
@@ -829,6 +849,7 @@ export function foundOrganization(
     next,
     'organization',
     `Founded ${cleanName} (${archetype.toUpperCase()}) and claimed the seat of ${getRankTitle(archetype, 10)}.`,
+    true,
   );
   next.lastEventMessage = `Founded ${cleanName}! You now rule as ${getRankTitle(archetype, 10)}.`;
   return next;
@@ -1751,16 +1772,12 @@ export function continueAsHeir(
   next.cultivator.isEternal = false;
   next.cultivator.alive = true;
   next.cultivator.deathCause = null;
-  next.cultivator.rootTier = heir.rootTier ?? 'mixed';
-  next.cultivator.rootElements = heir.elements.length > 0 ? heir.elements : ['Metal', 'Wood', 'Water'];
+  awakenSuccessor(next, heir.rootTier ?? 'mixed', heir.elements);
   next.cultivator.qiPath = { tierIndex: 0, subRealm: Math.max(1, Math.min(10, 1 + heir.cultivationLevel)), storedQi: 0, mastered: false };
-  next.cultivator.bodyPath = { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false };
   next.cultivator.qiReserve = 200;
   next.cultivator.heartDemons = 0;
   next.cultivator.pillToxicity = 0;
   next.relationships.heirs = next.relationships.heirs.filter((h) => h.id !== heirId);
-  next.relationships.spouseId = null;
-  next.relationships.marriageType = null;
   next.legacy.generation += 1;
   next.calendar.actionsRemaining = next.calendar.maxActions;
   next.calendar.seasonCreditedSeconds = 0;

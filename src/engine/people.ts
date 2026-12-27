@@ -1,3 +1,4 @@
+import { prependHistory } from './history';
 import { SEASONS } from './data';
 import type { GameState } from './types';
 
@@ -32,12 +33,12 @@ export function personRecord(state: GameState, id: PersonId): PersonRecord {
   return state.people?.[id] ?? { trust: 0, lastActionSeason: -1, memories: [] };
 }
 
-export function recordPersonalEvent(state: GameState, text: string, id: string, category: 'life' | 'upper_realm' = 'life') {
-  state.historyBook = [{
+export function recordPersonalEvent(state: GameState, text: string, id: string, category: 'life' | 'upper_realm' = 'life', milestone = false) {
+  prependHistory(state, {
     id: `${seasonNumber(state)}-${id}-${Math.random().toString(36).slice(2, 9)}`,
     year: state.calendar.year, season: SEASONS[state.calendar.seasonIndex], age: state.cultivator.age,
-    category, summary: text,
-  }, ...state.historyBook].slice(0, 200);
+    category, summary: text, milestone,
+  });
 }
 
 function remember(state: GameState, record: PersonRecord, text: string) {

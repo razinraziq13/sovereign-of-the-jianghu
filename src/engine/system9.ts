@@ -1,5 +1,7 @@
 import { REALMS_CONFIG, SEASONS } from './data';
 import { calcCombatRating, calcQiPerTick, clamp } from './formulas';
+import { prependHistory } from './history';
+import { awakenSuccessor } from './succession';
 import { handDownAscendedLife } from './system10';
 import { WORLD_REGIONS } from './world';
 import type {
@@ -69,7 +71,7 @@ function addHistory(
     summary,
     faction: state.stronghold.orgName ?? undefined,
   };
-  state.historyBook = [entry, ...state.historyBook].slice(0, 200);
+  prependHistory(state, { ...entry, milestone: category === 'legacy' });
 }
 
 function addGazette(
@@ -450,7 +452,7 @@ export function continueAsHeadDisciple(
   next.cultivator.isEternal = false;
   next.cultivator.alive = true;
   next.cultivator.deathCause = null;
-  next.cultivator.rootTier = disc.rootTier;
+  awakenSuccessor(next, disc.rootTier, []);
   next.cultivator.qiPath = { tierIndex: Math.min(2, next.cultivator.qiPath.tierIndex), subRealm: 1, storedQi: 0, mastered: false };
   next.cultivator.qiReserve = 240;
   next.cultivator.heartDemons = 0;

@@ -1,5 +1,7 @@
+import { X } from 'lucide-react';
+import { UpperSeasonReview } from './components/UpperSeasonReview';
 import { PeopleModal } from './components/PeopleModal';
-import { interactWithPerson, type PersonId } from './engine/people';
+import { interactWithPerson, promisesDueThisSeason, type PersonId } from './engine/people';
 import { applyCampaignAction } from './engine/campaign';
 import { applyFrontierAction } from './engine/frontier';
 import { applyCrossingAction } from './engine/crossings';
@@ -42,6 +44,7 @@ import {
 import { getAlignmentBand } from './engine/formulas';
 import {
   administerBusiness,
+  advanceReviewedSeason,
   advanceSeason,
   advanceUpperSeason,
   allocateQi,
@@ -150,6 +153,7 @@ export default function App() {
   const [showRoster, setShowRoster] = useState(false);
   const [showImperial, setShowImperial] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<PersonId | null>(null);
+  const [showSeasonReview, setShowSeasonReview] = useState(false);
   const [showUpperRealm, setShowUpperRealm] = useState(false);
   const [showCheats, setShowCheats] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
@@ -297,7 +301,10 @@ export default function App() {
             onResolveDilemma={(choiceIdx) =>
               setState((prev) => (prev ? resolveDilemma(prev, choiceIdx) : prev))
             }
-            onAdvanceSeason={() => setState((prev) => (prev ? advanceSeason(prev, Date.now()) : prev))}
+            onAdvanceSeason={() => {
+              if (state.upperRealm.unlocked || promisesDueThisSeason(state).length) setShowSeasonReview(true);
+              else setState(prev => prev ? advanceSeason(prev, Date.now()) : prev);
+            }}
             onOpenRealms={() => setShowRealms(true)}
           />
         )}
@@ -510,6 +517,22 @@ export default function App() {
             onClose={() => setSelectedPerson(null)}
             onAction={(id, action) => setState(previous => previous ? interactWithPerson(previous, id, action) : previous)}
           />
+        )}
+        {showSeasonReview && (
+          <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Review next season">
+            <div className="modal-box ink-panel-strong stack">
+              <div className="row-between">
+                <h2 className="section-title">Review next season</h2>
+                <button className="icon-square-btn" aria-label="Close" onClick={() => setShowSeasonReview(false)}><X size={16} /></button>
+              </div>
+              <UpperSeasonReview state={state} onCancel={() => setShowSeasonReview(false)}
+                onResolveDilemma={(choice) => setState(prev => prev ? resolveDilemma(prev, choice) : prev)}
+                onAdvanceSeason={(season) => {
+                  setState(prev => prev ? advanceReviewedSeason(prev, season, Date.now()) : prev);
+                  setShowSeasonReview(false);
+                }} />
+            </div>
+          </div>
         )}
         {showUpperRealm && (
           <UpperRealmModal

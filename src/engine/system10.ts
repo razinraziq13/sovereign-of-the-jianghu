@@ -1,3 +1,4 @@
+import { prependHistory } from './history';
 import { trialBlocker } from './campaign';
 import { BROKEN_SEA, REALM_BORDERLANDS, NINE_STARS } from './crossings';
 import { closePersonalRelationships } from './people';
@@ -102,7 +103,7 @@ export function getUpperRealmDef(tier: number): UpperRealmTierDef {
   return UPPER_REALMS.find((r) => r.tier === tier) ?? UPPER_REALMS[0];
 }
 
-function addHistory(state: GameState, summary: string): void {
+function addHistory(state: GameState, summary: string, milestone = false): void {
   const entry: HistoryEntry = {
     id: `${state.calendar.year}-${state.calendar.seasonIndex}-${Math.random().toString(36).slice(2, 8)}`,
     year: state.calendar.year,
@@ -112,7 +113,7 @@ function addHistory(state: GameState, summary: string): void {
     summary,
     faction: state.upperRealm.unlocked ? state.upperRealm.factionName : state.stronghold.orgName ?? undefined,
   };
-  state.historyBook = [entry, ...state.historyBook].slice(0, 200);
+  prependHistory(state, { ...entry, milestone });
 }
 
 function addGazette(state: GameState, headline: string): void {
@@ -426,6 +427,7 @@ export function shatterVoidAndAscend(
   addHistory(
     next,
     `Shattered the Void into the Upper Immortal Realm (True Immortal 1) with ${ur.spiritBeast}, ${departure}.`,
+    true,
   );
   addGazette(next, `${next.cultivator.name} shattered the sky and ascended to the Azure Cloud Lower Heavens!`);
   next.lastEventMessage = 'Ascended to the Upper Immortal Realm! (+250 Immortal Crystals, +600 Faith)';
@@ -512,7 +514,8 @@ export function attemptUpperBreakthrough(input: GameState): GameState {
     ur.immortalStage = 'Early';
     ur.numberedStage = 1;
   }
-  addHistory(next, `Reached ${upperRealmLabel(ur)} in the Upper Immortal Realm.`);
+  addHistory(next, `Reached ${upperRealmLabel(ur)} in the Upper Immortal Realm.`,
+    stage === 10 || (ur.immortalRealm === 12 && numberedUpperStage(ur) === 10));
   next.lastEventMessage = `Breakthrough! Reached ${upperRealmLabel(ur)}.`;
   return next;
 }

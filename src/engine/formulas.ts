@@ -71,6 +71,9 @@ export function calcPathCombatPower(path: PathProgress): number {
   return realm.baseCP * (1 + REALMS_CONFIG.subRealmCpStep * (path.subRealm - 1));
 }
 
+// Higher realms absorb denser spiritual Qi. The early-game calibration is unchanged.
+const MORTAL_REALM_QI_FLOW = [1, 1, 2, 5, 12, 32, 80] as const;
+
 export function calcQiPerTick(state: GameState): number {
   const root = getRootTier(state.cultivator.rootTier);
   const trait = getFateTrait(state.cultivator.fateTraitId);
@@ -85,7 +88,8 @@ export function calcQiPerTick(state: GameState): number {
     (getArtifactDef(state.natalArtifact?.id)?.qiRateBonusPerTier ?? 0) * (state.cultivator.qiPath.tierIndex + 1);
   const pillBonus = state.cultivator.pillToxicity >= 80 ? -0.15 : 0;
   const dualCultMult = state.relationships?.marriageType === 'love' && state.relationships.spouseId ? 1.4 : 1.0;
-  return Number((BASE_QI_TICK * root.qiMultiplier * (1 + 0.25 * chamberLevel + veinBonus + pillBonus) * dualCultMult).toFixed(2));
+  const realmFlow = MORTAL_REALM_QI_FLOW[state.cultivator.qiPath.tierIndex] ?? 1;
+  return Number((BASE_QI_TICK * realmFlow * root.qiMultiplier * (1 + 0.25 * chamberLevel + veinBonus + pillBonus) * dualCultMult).toFixed(2));
 }
 
 export function comparePaths(a: PathProgress, b: PathProgress): number {
