@@ -1,3 +1,4 @@
+import { crossingsState } from './crossings';
 import { newProvince } from './province';
 import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
@@ -174,6 +175,10 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
     s.activeExpedition = null;
   }
   repairAscendedSave(s);
+  if (s.upperRealm.unlocked && !s.upperRealm.crossings?.voyage) {
+    const crossing = s.upperRealm.crossings ??= crossingsState(s);
+    crossing.port = s.upperRealm.domain;
+  }
   if (s.upperRealm.unlocked && !s.upperRealm.province) s.upperRealm.province = newProvince(s);
   return s;
 }

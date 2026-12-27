@@ -783,6 +783,7 @@ export interface RivalImmortalKing {
 }
 
 export interface UpperRealmState {
+  frontier?: import('./frontier').FrontierState;
   crossings?: import('./crossings').CrossingsState;
   canglanOwnershipVerified?: boolean;
   trueImmortalStage?: number;

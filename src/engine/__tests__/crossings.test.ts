@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyCrossingAction, contactLocation, crossingBlocker, crossingsState, NINE_STARS, routeTerms,
+  applyCrossingAction, contactLocation, crossingBlocker, crossingsState, HEAVENLY_COURT, NINE_STARS, routeTerms,
 } from '../crossings';
 import { FIRST_DOMAIN, provinceAction } from '../province';
 import { advanceSeason, createInitialGameState } from '../simulation';
 import { deserializeSave, serializeSave } from '../storage';
-import { mineImmortalCrystals, shatterVoidAndAscend, travelUpperDomain } from '../system10';
+import { mineImmortalCrystals, shatterVoidAndAscend } from '../system10';
 import { seasonNumber } from '../people';
 
 function ascend() {
@@ -23,14 +23,14 @@ describe('Upper Realm skyship crossings', () => {
     let state = ascend();
     const depart = { type: 'depart', route: 'freewake' } as const;
     expect(applyCrossingAction(state, depart)).toBe(state);
-    expect(travelUpperDomain(state, NINE_STARS)).toBe(state);
+    expect(applyCrossingAction(state, { type: 'depart', route: 'jade' })).toBe(state);
     state = applyCrossingAction(state, { type: 'buy_ship', ship: 'cloud_skiff' });
     state = applyCrossingAction(state, depart);
     expect(state.upperRealm.immortalCrystals).toBe(148);
     expect(state.calendar.actionsRemaining).toBe(1);
     expect(crossingsState(state).voyage?.arrival).toBe(seasonNumber(state) + 2);
     expect(applyCrossingAction(state, depart)).toBe(state);
-    expect(travelUpperDomain(state, 'supreme_heavenly_court')).toBe(state);
+    expect(applyCrossingAction(state, { type: 'depart', route: 'jade' })).toBe(state);
     expect(provinceAction(state, 'contract')).toBe(state);
     expect(mineImmortalCrystals(state)).toBe(state);
     state = advanceSeason(deserializeSave(serializeSave(state)), 2000);
@@ -47,9 +47,10 @@ describe('Upper Realm skyship crossings', () => {
     legacy.upperRealm.domain = NINE_STARS;
     let state = deserializeSave(serializeSave(legacy));
     expect(crossingsState(state).port).toBe(NINE_STARS);
-    state = travelUpperDomain(state, 'supreme_heavenly_court');
-    expect(travelUpperDomain(state, FIRST_DOMAIN)).toBe(state);
-    expect(travelUpperDomain(state, NINE_STARS).upperRealm.domain).toBe(NINE_STARS);
+    state = applyCrossingAction(state, { type: 'buy_ship', ship: 'cloud_skiff' });
+    state = advanceSeason(applyCrossingAction(state, { type: 'depart', route: 'jade' }));
+    expect(state.upperRealm.domain).toBe(HEAVENLY_COURT);
+    expect(applyCrossingAction(state, { type: 'depart', route: 'imperial' })).toBe(state);
   });
 
   it('follows independent itineraries and settles the court path with both port testimonies', () => {

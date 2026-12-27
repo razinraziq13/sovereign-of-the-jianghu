@@ -1,5 +1,6 @@
 import { PeopleModal } from './components/PeopleModal';
 import { interactWithPerson, type PersonId } from './engine/people';
+import { applyFrontierAction } from './engine/frontier';
 import { applyCrossingAction } from './engine/crossings';
 import { provinceAction } from './engine/province';
 import { useDialogFocus } from './components/useDialogFocus';
@@ -122,7 +123,6 @@ import {
   sendImmortalWhisper,
   setUpperFactionMode,
   shatterVoidAndAscend,
-  travelUpperDomain,
   triggerAscendedReunion,
 } from './engine/system10';
 import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './engine/storage';
@@ -514,13 +514,13 @@ export default function App() {
           <UpperRealmModal
             state={state}
             onClose={() => setShowUpperRealm(false)}
+            onFrontierAction={(action) => setState(prev => prev ? applyFrontierAction(prev, action) : prev)}
             onCrossingAction={(action) => setState(prev => prev ? applyCrossingAction(prev, action) : prev)}
             onProvinceAction={(action) => setState(prev => prev ? provinceAction(prev, action) : prev)}
             onResolveDilemma={(choice) => setState(prev => prev ? resolveDilemma(prev, choice) : prev)}
             onAdvanceSeason={(season) => setState(prev => prev ? advanceUpperSeason(prev, season) : prev)}
             onBuildAltar={() => setState((prev) => (prev ? buildAscensionAltar(prev) : prev))}
             onShatterVoid={(sp, beast, heir) => setState((prev) => (prev ? shatterVoidAndAscend(prev, sp, beast, heir) : prev))}
-            onTravelDomain={(d) => setState((prev) => (prev ? travelUpperDomain(prev, d) : prev))}
             onMineCrystals={() => setState(prev => prev ? mineImmortalCrystals(prev) : prev)}
             onIssueEdict={(id) => setState(prev => prev ? issueEmergencyEdict(prev, id) : prev)}
             onCultivateUpper={(law) => setState((prev) => (prev ? cultivateUpperRealm(prev, law) : prev))}
