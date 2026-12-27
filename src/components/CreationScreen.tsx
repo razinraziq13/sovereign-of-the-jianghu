@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, Sparkles, UserCheck } from 'lucide-react';
+import { Dices, Sparkles, ArrowRight, ArrowLeft, BookOpen, Play } from 'lucide-react';
 import { FATE_TRAITS, ROOTS_CONFIG } from '../engine/data';
 import { resolvePortraitPath } from '../engine/formulas';
 import type {
@@ -28,7 +28,7 @@ const HAIR_OPTIONS: Array<{ id: HairStyle; label: string }> = [
 const MARK_OPTIONS: Array<{ id: FacialMark; label: string; desc: string }> = [
   { id: 'unmarked', label: 'Unmarked', desc: 'Clean youth visage' },
   { id: 'scar', label: 'Battle Scar', desc: 'Painted blade scar (Age 16+)' },
-  { id: 'dao', label: 'Crimson Dao Mark', desc: 'Uses unmarked visage (art pending)' },
+  { id: 'dao', label: 'Crimson Dao Mark', desc: 'Unmarked portrait' },
 ];
 
 const ROBE_OPTIONS: Array<{ id: RobePalette; label: string }> = [
@@ -92,21 +92,40 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
 
   const portraitSrc = resolvePortraitPath({ gender, age: previewAge, facialMark });
 
+  const [step, setStep] = useState(-1);
+  const [guide, setGuide] = useState(false);
+  const chapters = ['Identity', 'Spiritual root', 'Fate trait'];
+  const go = (next: number) => {
+    setStep(next);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.opening h1')?.focus());
+  };
+
+  if (step < 0) return (
+    <main className="title-scene">
+      <div className="title-copy">
+        <div className="title-seal" lang="zh">江湖至尊</div>
+        <h1 tabIndex={-1}>Sovereign <em>of the</em> Jianghu</h1>
+        <div className="title-rule" aria-hidden="true">◆</div>
+        {guide ? <div className="guide">
+          <h2>The first season</h2>
+          <p>Qi gathers as you play. Use it to advance your Qi realm or temper your body in the Sanctuary.</p>
+          <p>Spend two actions each season. Resolve the dilemma before turning the season, or accept its default outcome.</p>
+          <p>Your life saves automatically in this browser.</p>
+          <button onClick={() => setGuide(false)}><ArrowLeft size={17}/> Back</button>
+        </div> : <div className="title-actions">
+          {hasExistingSave && <button className="start" onClick={onResumeSave}><Play size={18}/> Continue life</button>}
+          <button className={hasExistingSave ? '' : 'start'} onClick={() => go(0)}>New journey <ArrowRight size={19}/></button>
+          <button onClick={() => setGuide(true)}><BookOpen size={17}/> How to play</button>
+        </div>}
+      </div>
+    </main>
+  );
+
   return (
     <div className="creation-shell">
       <div className="creation-card ink-panel-strong">
-        {/* Left: Live Painted Portrait Preview */}
-        <div className="stack">
-          <div className="row" style={{ gap: 10 }}>
-            <span className="seal-stamp">道</span>
-            <div>
-              <h1 className="font-display" style={{ margin: 0, fontSize: 20, color: 'var(--accent-strong)' }}>
-                Sovereign of the Jianghu
-              </h1>
-              <div className="tiny font-hanzi">江湖至尊 · Spiritual Root Awakening</div>
-            </div>
-          </div>
-
+        <div className="stack identity">
           <div className="portrait-frame">
             <img src={portraitSrc} alt={`${gender} portrait preview`} />
             <div className="portrait-caption">
@@ -130,7 +149,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
           </div>
 
           <div>
-            <span className="field-label">Preview Aging Milestone</span>
+            <span className="field-label">Portrait preview</span>
             <div className="row">
               {[
                 { age: 10, label: 'Age 10' },
@@ -140,7 +159,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
                 <button
                   key={m.age}
                   type="button"
-                  className={`btn ${previewAge === m.age ? 'btn-primary' : ''}`}
+                  aria-pressed={previewAge === m.age} className={`btn ${previewAge === m.age ? 'btn-primary' : ''}`}
                   style={{ flex: 1, padding: '6px 8px', fontSize: 12 }}
                   onClick={() => setPreviewAge(m.age)}
                 >
@@ -150,16 +169,13 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             </div>
           </div>
 
-          {hasExistingSave && (
-            <button type="button" className="btn" onClick={onResumeSave}>
-              <UserCheck size={15} />
-              Continue Saved Life
-            </button>
-          )}
         </div>
-
-        {/* Right: Character Options */}
-        <div className="stack">
+        <div className="stack choices">
+          <div className="chapters">
+            {chapters.map((label,i) => <button key={label} aria-current={step===i?'step':undefined} onClick={() => go(i)}>0{i+1} · {label}</button>)}
+          </div>
+          <h1 tabIndex={-1}>{['Create your cultivator','Awaken your root','Choose your fate'][step]}</h1>
+          {step === 0 && <>
           <div className="grid-2">
             <div>
               <label className="field-label" htmlFor="cult-name">
@@ -179,7 +195,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
               <div className="row">
                 <button
                   type="button"
-                  className={`btn ${gender === 'male' ? 'btn-primary' : ''}`}
+                  aria-pressed={gender === 'male'} className={`btn ${gender === 'male' ? 'btn-primary' : ''}`}
                   style={{ flex: 1 }}
                   onClick={() => setGender('male')}
                 >
@@ -187,7 +203,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
                 </button>
                 <button
                   type="button"
-                  className={`btn ${gender === 'female' ? 'btn-primary' : ''}`}
+                  aria-pressed={gender === 'female'} className={`btn ${gender === 'female' ? 'btn-primary' : ''}`}
                   style={{ flex: 1 }}
                   onClick={() => setGender('female')}
                 >
@@ -201,7 +217,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             <div>
               <span className="field-label">Hair Style</span>
               <select
-                className="select-input"
+                className="select-input" aria-label="Hair style"
                 value={hairStyle}
                 onChange={(e) => setHairStyle(e.target.value as HairStyle)}
               >
@@ -215,7 +231,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             <div>
               <span className="field-label">Robe & Aura Palette</span>
               <select
-                className="select-input"
+                className="select-input" aria-label="Robe palette"
                 value={robePalette}
                 onChange={(e) => setRobePalette(e.target.value as RobePalette)}
               >
@@ -229,13 +245,13 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
           </div>
 
           <div>
-            <span className="field-label">Visage Mark (Painted at Youth Milestone)</span>
+            <span className="field-label">Facial mark</span>
             <div className="option-grid">
               {MARK_OPTIONS.map((o) => (
                 <button
                   key={o.id}
                   type="button"
-                  className={`option-tile ${facialMark === o.id ? 'selected' : ''}`}
+                  aria-pressed={facialMark === o.id} className={`option-tile ${facialMark === o.id ? 'selected' : ''}`}
                   onClick={() => {
                     setFacialMark(o.id);
                     if (o.id !== 'unmarked' && previewAge < 16) setPreviewAge(22);
@@ -248,7 +264,8 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             </div>
           </div>
 
-          {/* Spiritual Root */}
+          </>}
+          {step === 1 &&
           <div>
             <div className="row-between" style={{ marginBottom: 6 }}>
               <span className="field-label" style={{ margin: 0 }}>
@@ -264,7 +281,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
                 <button
                   key={tier.id}
                   type="button"
-                  className={`option-tile ${rootTier === tier.id ? 'selected' : ''}`}
+                  aria-pressed={rootTier === tier.id} className={`option-tile ${rootTier === tier.id ? 'selected' : ''}`}
                   onClick={() => handleSelectTier(tier.id)}
                 >
                   <div style={{ fontSize: 12, fontWeight: 700 }}>{tier.name}</div>
@@ -279,7 +296,7 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
                   <button
                     key={v.id}
                     type="button"
-                    className={`btn ${rootVariant === v.id ? 'btn-primary' : ''}`}
+                    aria-pressed={rootVariant === v.id} className={`btn ${rootVariant === v.id ? 'btn-primary' : ''}`}
                     style={{ fontSize: 12, padding: '5px 10px' }}
                     onClick={() => setRootVariant(v.id)}
                   >
@@ -312,15 +329,16 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             </div>
           </div>
 
-          {/* Fate Trait */}
+          }
+          {step === 2 && <>
           <div>
-            <span className="field-label">Starting Fate Trait</span>
+            <span className="field-label">Starting gift</span>
             <div className="grid-2" style={{ gap: 8 }}>
               {FATE_TRAITS.map((trait) => (
                 <button
                   key={trait.id}
                   type="button"
-                  className={`option-tile ${fateTraitId === trait.id ? 'selected' : ''}`}
+                  aria-pressed={fateTraitId === trait.id} className={`option-tile ${fateTraitId === trait.id ? 'selected' : ''}`}
                   onClick={() => setFateTraitId(trait.id)}
                 >
                   <div style={{ fontSize: 13, fontWeight: 600 }}>{trait.name}</div>
@@ -331,27 +349,18 @@ export function CreationScreen({ onConfirm, hasExistingSave, onResumeSave }: Cre
             <div className="tiny" style={{ marginTop: 4 }}>{selectedTrait.summary}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ padding: '12px 18px', fontSize: 14, width: '100%' }}
-            onClick={() =>
-              onConfirm({
-                name,
-                gender,
-                hairStyle,
-                facialMark,
-                robePalette,
-                rootTier,
-                rootElements,
-                rootVariant,
-                fateTraitId,
-              })
-            }
-          >
-            <Sparkles size={16} />
-            Begin Life at Age 10 (Year 1 · Spring)
-          </button>
+          <div className="review">{name.trim() || 'Xiao Chen'} · Age 10 · {selectedTier.name} · {selectedVariant?.name ?? rootElements.join(' / ')}</div>
+          </>}
+          <div className="creation-controls">
+            <button className="btn" onClick={() => go(step-1)}><ArrowLeft size={16}/> {step ? 'Back' : 'Title'}</button>
+            {step < 2 ? <button className="btn btn-primary" onClick={() => go(step+1)}>
+              {chapters[step+1]} <ArrowRight size={16}/>
+            </button> : <button className="btn btn-primary" onClick={() => {
+              if (hasExistingSave && !window.confirm('Replace your saved life with this new journey?')) return;
+              onConfirm({ name: name.trim() || 'Xiao Chen', gender, hairStyle, facialMark, robePalette,
+                rootTier, rootElements, rootVariant, fateTraitId });
+            }}><Sparkles size={16}/> Begin life</button>}
+          </div>
         </div>
       </div>
     </div>
