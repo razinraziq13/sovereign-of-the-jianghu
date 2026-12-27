@@ -80,6 +80,22 @@ export function interactWithPerson(input: GameState, id: PersonId, action: Perso
   return next;
 }
 
+export function closePersonalRelationships(state: GameState) {
+  for (const record of Object.values(state.people ?? {})) {
+    if (!record) continue;
+    record.trust = 0;
+    record.lastActionSeason = -1;
+    delete record.promise;
+  }
+}
+
+export function promisesDueThisSeason(state: GameState) {
+  return PEOPLE.filter(person => {
+    const promise = state.people?.[person.id]?.promise;
+    return promise?.status === 'open' && promise.due <= seasonNumber(state);
+  });
+}
+
 export function settlePromises(state: GameState) {
   for (const person of PEOPLE) {
     const record = state.people?.[person.id];

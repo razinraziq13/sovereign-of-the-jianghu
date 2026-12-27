@@ -41,6 +41,14 @@ export function LegacyModal({ state, onClose, onContinueAsHeir, onContinueAsHead
           </button>
         </div>
 
+        {!!legacy.ascendedAncestors?.length && (
+          <div className="ink-panel card-pad stack">
+            <strong>Ascended ancestors</strong>
+            {legacy.ascendedAncestors.map((ancestor, index) => (
+              <div key={index} className="tiny">{ancestor.name} · {ancestor.realm} · Year {ancestor.year}</div>
+            ))}
+          </div>
+        )}
         {/* Option 1: Heir Succession */}
         <div className="ink-panel card-pad stack" style={{ gap: 8 }}>
           <strong className="font-display" style={{ fontSize: 14, color: 'var(--accent-strong)' }}>

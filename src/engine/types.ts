@@ -464,6 +464,7 @@ export interface NatalArtifactState {
 }
 
 export interface LegacyState {
+  ascendedAncestors?: Array<{ name: string; year: number; realm: string; upperRealm: UpperRealmState }>;
   generation: number;
   lineageArts: CustomSignatureArt[];
   champions: Array<{ year: number; name: string; bracket: string }>;
@@ -782,6 +783,7 @@ export interface RivalImmortalKing {
 }
 
 export interface UpperRealmState {
+  canglanOwnershipVerified?: boolean;
   trueImmortalStage?: number;
   province?: import('./province').ProvinceState;
   unlocked: boolean;

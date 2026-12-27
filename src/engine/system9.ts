@@ -1,5 +1,6 @@
 import { REALMS_CONFIG, SEASONS } from './data';
 import { calcCombatRating, calcQiPerTick, clamp } from './formulas';
+import { handDownAscendedLife } from './system10';
 import { WORLD_REGIONS } from './world';
 import type {
   GameState,
@@ -441,6 +442,7 @@ export function continueAsHeadDisciple(
 
   const next = structuredClone(input);
   const oldName = next.cultivator.name;
+  handDownAscendedLife(next, oldName);
   next.cultivator.name = disc.name;
   next.cultivator.gender = disc.gender;
   next.cultivator.age = Math.max(10, disc.age);

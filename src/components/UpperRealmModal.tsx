@@ -1,5 +1,6 @@
 import { ProvincePanel } from './ProvincePanel';
 import { FIRST_DOMAIN, type ProvinceAction } from '../engine/province';
+import { calcControlledRegionsCount } from '../engine/system9';
 import { useState } from 'react';
 import {
   Cloud,
@@ -32,7 +33,10 @@ interface UpperRealmModalProps {
   state: GameState;
   onClose: () => void;
   onProvinceAction: (action: ProvinceAction) => void;
-  onAdvanceSeason: () => void;
+  onAdvanceSeason: (season: number) => void;
+  onResolveDilemma: (choice: number) => void;
+  onMineCrystals: () => void;
+  onIssueEdict: (id: string) => void;
   onBuildAltar: () => void;
   onShatterVoid: (spouseId: string | null, spiritBeast: string, heirName: string) => void;
   onTravelDomain: (domain: UpperDomainId) => void;
@@ -56,6 +60,9 @@ export function UpperRealmModal({
   onClose,
   onProvinceAction,
   onAdvanceSeason,
+  onResolveDilemma,
+  onMineCrystals,
+  onIssueEdict,
   onBuildAltar,
   onShatterVoid,
   onTravelDomain,
@@ -86,6 +93,8 @@ export function UpperRealmModal({
   const spouseId = relationships.spouseId;
   const spouseDef = spouseId ? COMPANIONS.find((c) => c.id === spouseId) : null;
   const activeDomain = UPPER_DOMAINS.find((d) => d.id === ur.domain)!;
+  const hasCanglanHoldings = calcControlledRegionsCount(state) > 0;
+  const canTrain = cultivator.alive && state.calendar.actionsRemaining > 0;
   const ownedRealms = ur.ownedLowerRealms.filter((r) => r.ownedByPlayer);
   const totalFaithRate = ownedRealms.reduce((s, r) => s + r.faithPerSeason, 0);
 
@@ -149,16 +158,18 @@ export function UpperRealmModal({
                     <option value="Void-Swallowing Turtle">Void-Swallowing Turtle</option>
                   </select>
                 </div>
-                <div>
-                  <label className="field-label">Designated Canglan Heir</label>
+                {hasCanglanHoldings && <div>
+                  <label className="field-label" htmlFor="gate-heir">Designated Canglan Heir</label>
                   <input
                     className="text-input"
+                    id="gate-heir"
                     value={heirName}
                     onChange={(e) => setHeirName(e.target.value)}
                     placeholder="Heir governing Canglan..."
                   />
-                </div>
+                </div>}
               </div>
+              {!hasCanglanHoldings && <div className="tiny">You’ll ascend as an independent cultivator without a Canglan charter.</div>}
               <div className="tiny">
                 Primary Spouse: <strong>{spouseDef ? spouseDef.name : 'Ascending Solo'}</strong> · Natal Artifact:{' '}
                 <strong>{state.natalArtifact ? state.natalArtifact.id : 'None bound'}</strong> · Emergency Edicts Sealed: <strong>{ur.altarBuilt ? 3 : 0}</strong>
@@ -197,7 +208,8 @@ export function UpperRealmModal({
             </div>
 
             {tab === 'province' && <ProvincePanel state={state} onAction={onProvinceAction}
-              onTravel={() => onTravelDomain(FIRST_DOMAIN)} onAdvanceSeason={onAdvanceSeason} />}
+              onTravel={() => onTravelDomain(FIRST_DOMAIN)} onAdvanceSeason={onAdvanceSeason}
+              onResolveDilemma={onResolveDilemma} />}
             {tab === 'path' && (
               <div className="stack" style={{ gap: 10, maxHeight: '56vh', overflowY: 'auto', paddingRight: 4 }}>
                 <div className="ink-panel card-pad stack" style={{ gap: 8 }}>
@@ -212,7 +224,7 @@ export function UpperRealmModal({
                   {ur.immortalRealm === 8 && <progress className="immortal-progress"
                     aria-label={upperRealmLabel(ur)} max={10} value={trueImmortalStage(ur)} />}
                   <div className="tiny">
-                    Domain: <strong>{activeDomain.name}</strong> · Faith Income: <strong>+{formatNumber(totalFaithRate)}/szn</strong>
+                    {state.calendar.actionsRemaining} seasonal actions · Domain: <strong>{activeDomain.name}</strong> · Faith Income: <strong>+{formatNumber(totalFaithRate)}/szn</strong>
                     {ur.daoBoostSeasons > 0 ? ` · Dao Boost Active (${ur.daoBoostSeasons} szn)` : ''}
                     {ur.backlashYears > 0 ? ` · Backlash (-10% Qi, ${ur.backlashYears} yr)` : ''}
                   </div>
@@ -222,9 +234,10 @@ export function UpperRealmModal({
                         <option key={l.id} value={l.id}>{l.label} ({l.hanzi}) — Lv.{ur.daoLaws[l.id]}</option>
                       ))}
                     </select>
-                    <button type="button" className="btn btn-jade" onClick={() => onCultivateUpper(selectedLaw)}>
-                      <Sparkles size={13} /> Cultivate & Mine
+                    <button type="button" className="btn btn-jade" disabled={!canTrain} onClick={() => onCultivateUpper(selectedLaw)}>
+                      <Sparkles size={13} /> Cultivate · 1 action
                     </button>
+                    <button type="button" className="btn" disabled={!canTrain} onClick={onMineCrystals}>Mine crystals · 1 action</button>
                     <button type="button" className="btn btn-primary" disabled={ur.immortalQi < breakthroughCost} onClick={onUpperBreakthrough}>
                       <Zap size={13} /> Breakthrough
                     </button>
@@ -313,6 +326,8 @@ export function UpperRealmModal({
                   </span>
                 </div>
 
+                {ownedRealms.length === 0 &&
+                  <p className="tiny">You have no Lower-Realm holdings. Defeat a rival immortal king to claim a charter.</p>}
                 {ownedRealms.map((charter) => (
                   <div key={charter.id} className="ink-panel card-pad stack" style={{ gap: 6, padding: 12 }}>
                     <div className="row-between">
@@ -341,6 +356,10 @@ export function UpperRealmModal({
                       <button type="button" className="btn" disabled={ur.immortalCrystals < 250} onClick={() => onBlessBloodline(charter.id)}>
                         Bless Bloodline (250)
                       </button>
+                      {charter.underProxyAttackBy && (
+                        <button className="btn btn-primary" disabled={!cultivator.alive || ur.emergencyEdictsRemaining <= 0}
+                          onClick={() => onIssueEdict(charter.id)}>Repel proxy attack · 1 edict</button>
+                      )}
                       <button type="button" className="btn btn-danger" disabled={ur.avatarCooldownYears > 0 || ur.immortalCrystals < 1000} onClick={() => onDescendAvatar(charter.id)}>
                         <Shield size={12} /> Descend Avatar (1,000)
                       </button>

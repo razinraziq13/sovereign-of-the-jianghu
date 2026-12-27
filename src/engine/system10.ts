@@ -1,3 +1,4 @@
+import { closePersonalRelationships } from './people';
 import { FIRST_DOMAIN, newProvince } from './province';
 import { SEASONS } from './data';
 import { clamp } from './formulas';
@@ -125,12 +126,12 @@ export function createInitialUpperRealm(): UpperRealmState {
       id: 'canglan',
       name: 'Canglan Realm',
       hanzi: '沧澜界',
-      ownedByPlayer: true,
-      heirName: 'Lin Feng',
-      controlledRegions: 1,
-      vassalCount: 2,
-      ancestralPrestige: 10,
-      faithPerSeason: 430,
+      ownedByPlayer: false,
+      heirName: '',
+      controlledRegions: 0,
+      vassalCount: 0,
+      ancestralPrestige: 0,
+      faithPerSeason: 0,
       underProxyAttackBy: null,
       activeDirective: null,
       whisperUsedThisYear: false,
@@ -271,6 +272,49 @@ export function createInitialUpperRealm(): UpperRealmState {
   };
 }
 
+export function handDownAscendedLife(state: GameState, name: string) {
+  closePersonalRelationships(state);
+  if (!state.upperRealm.unlocked) return;
+  const archive = state.legacy.ascendedAncestors ??= [];
+  archive.push({
+    name, year: state.calendar.year, realm: upperRealmLabel(state.upperRealm), upperRealm: state.upperRealm,
+  });
+  state.upperRealm = createInitialUpperRealm();
+}
+
+function setCanglanHoldings(state: GameState, heirName: string, preserveEstate: boolean) {
+  const ur = state.upperRealm;
+  const charter = ur.ownedLowerRealms.find(entry => entry.id === 'canglan');
+  const regions = calcControlledRegionsCount(state);
+  ur.canglanOwnershipVerified = true;
+  if (!charter) return;
+  const vassals = (state.rivals ?? []).filter(rival => rival.vassalized).length +
+    (state.worldOrgs ?? []).filter(org => org.active && org.vassalOfId === 'player').length;
+  if (preserveEstate && regions > 0) {
+    if (vassals === 0 && charter.controlledRegions === regions && charter.vassalCount === 1) {
+      charter.vassalCount = 0;
+      charter.faithPerSeason = Math.round(calcLowerRealmFaith(charter) * (1 + ur.daoLaws.karma * 0.08));
+    }
+    return;
+  }
+  charter.ownedByPlayer = regions > 0;
+  charter.heirName = regions > 0 ? heirName : '';
+  charter.controlledRegions = regions;
+  charter.vassalCount = vassals;
+  charter.ancestralPrestige = regions > 0 ? state.stronghold.rank * 2 + state.legacy.champions.length * 4 : 0;
+  if (!charter.ownedByPlayer) charter.underProxyAttackBy = null;
+  charter.faithPerSeason = calcLowerRealmFaith(charter);
+}
+
+export function repairAscendedSave(state: GameState) {
+  if (!state.upperRealm.unlocked) return;
+  if (state.cultivator.qiPath.tierIndex < 6) {
+    handDownAscendedLife(state, 'Previous ascendant');
+  } else if (!state.upperRealm.canglanOwnershipVerified) {
+    setCanglanHoldings(state, '', true);
+  }
+}
+
 export function trueImmortalStage(ur: UpperRealmState): number {
   return ur.trueImmortalStage ?? ({ Early: 1, Mid: 4, Late: 7, Apex: 10 })[ur.immortalStage];
 }
@@ -346,21 +390,17 @@ export function shatterVoidAndAscend(
   ur.incenseFaith = 600;
   ur.daoLaws.sword = Math.max(1, ur.daoLaws.sword);
 
-  const canglan = ur.ownedLowerRealms.find((r) => r.id === 'canglan')!;
-  canglan.heirName = heirName.trim() || next.relationships.heirs[0]?.name || 'Designated Heir';
-  canglan.controlledRegions = Math.max(1, calcControlledRegionsCount(next));
-  canglan.vassalCount = Math.max(
-    1,
-    next.rivals.filter((r) => r.vassalized).length +
-      next.worldOrgs.filter((o) => o.active && o.vassalOfId === 'player').length,
-  );
-  canglan.ancestralPrestige = Math.max(10, next.stronghold.rank * 2 + next.legacy.champions.length * 4);
-  canglan.faithPerSeason = calcLowerRealmFaith(canglan);
+  const canglan = ur.ownedLowerRealms.find((r) => r.id === 'canglan');
+  const successor = heirName.trim() || next.relationships.heirs[0]?.name || 'Designated Heir';
+  setCanglanHoldings(next, successor, false);
+  const departure = canglan?.ownedByPlayer
+    ? `leaving ${successor} in charge of their Canglan holdings`
+    : 'as an unaffiliated cultivator';
 
   next.cultivator.isEternal = true;
   addHistory(
     next,
-    `Shattered the Void into the Upper Immortal Realm (True Immortal 1) with ${ur.spiritBeast}, leaving ${canglan.heirName} and ${ur.emergencyEdictsRemaining} sealed Emergency Edicts in Canglan.`,
+    `Shattered the Void into the Upper Immortal Realm (True Immortal 1) with ${ur.spiritBeast}, ${departure}.`,
   );
   addGazette(next, `${next.cultivator.name} shattered the sky and ascended to the Azure Cloud Lower Heavens!`);
   next.lastEventMessage = 'Ascended to the Upper Immortal Realm! (+250 Immortal Crystals, +600 Faith)';
@@ -379,8 +419,9 @@ export function travelUpperDomain(input: GameState, domain: UpperDomainId): Game
 }
 
 export function cultivateUpperRealm(input: GameState, lawId: DaoLawId): GameState {
-  if (!input.upperRealm.unlocked) return input;
+  if (!input.upperRealm.unlocked || !input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
   const next = structuredClone(input);
+  next.calendar.actionsRemaining -= 1;
   const ur = next.upperRealm;
   const def = getUpperRealmDef(ur.immortalRealm);
   const backlashMult = ur.backlashYears > 0 ? 0.9 : 1.0;
@@ -398,18 +439,40 @@ export function cultivateUpperRealm(input: GameState, lawId: DaoLawId): GameStat
     }
   }
 
-  let crystalGain = 0;
-  if (ur.domain === 'nine_stars_immortal_continent') crystalGain = 90 + ur.daoLaws.flame * 12;
-  else if (ur.domain === 'chaos_void_demon_abyss') crystalGain = 110 + ur.daoLaws.chaos * 15;
-  else crystalGain = 40;
-  ur.immortalCrystals += crystalGain;
+  next.lastEventMessage = `Cultivated ${lawId.toUpperCase()} Dao: +${(qiGain / 1_000_000).toFixed(1)}M Qi (Law Lv.${ur.daoLaws[lawId]}).`;
+  return next;
+}
 
-  next.lastEventMessage = `Cultivated ${lawId.toUpperCase()} Dao: +${(qiGain / 1_000_000).toFixed(1)}M Qi, +${crystalGain} Crystals (Law Lv.${ur.daoLaws[lawId]}).`;
+export function mineImmortalCrystals(input: GameState): GameState {
+  if (!input.upperRealm.unlocked || !input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  const next = structuredClone(input);
+  const ur = next.upperRealm;
+  next.calendar.actionsRemaining -= 1;
+  let crystals = 40;
+  if (ur.domain === 'nine_stars_immortal_continent') crystals = 90 + ur.daoLaws.flame * 12;
+  if (ur.domain === 'chaos_void_demon_abyss') crystals = 110 + ur.daoLaws.chaos * 15;
+  ur.immortalCrystals += crystals;
+  next.lastEventMessage = `Mined ${crystals} Immortal Crystals.`;
+  return next;
+}
+
+export function issueEmergencyEdict(input: GameState, realmId: string): GameState {
+  if (!input.upperRealm.unlocked || !input.cultivator.alive || input.upperRealm.emergencyEdictsRemaining <= 0) return input;
+  const target = input.upperRealm.ownedLowerRealms.find(charter => charter.id === realmId);
+  if (!target?.ownedByPlayer || !target.underProxyAttackBy) return input;
+  const next = structuredClone(input);
+  const charter = next.upperRealm.ownedLowerRealms.find(entry => entry.id === realmId)!;
+  next.upperRealm.emergencyEdictsRemaining -= 1;
+  charter.underProxyAttackBy = null;
+  charter.faithPerSeason = Math.round(calcLowerRealmFaith(charter) * (1 + next.upperRealm.daoLaws.karma * 0.08));
+  next.lastEventMessage = `An Emergency Edict repelled the proxy attack on ${charter.name} and restored its Faith income.`;
+  addHistory(next, next.lastEventMessage);
+  addGazette(next, next.lastEventMessage);
   return next;
 }
 
 export function attemptUpperBreakthrough(input: GameState): GameState {
-  if (!input.upperRealm.unlocked) return input;
+  if (!input.upperRealm.unlocked || !input.cultivator.alive) return input;
   const next = structuredClone(input);
   const ur = next.upperRealm;
   const def = getUpperRealmDef(ur.immortalRealm);
@@ -588,7 +651,7 @@ export function descendImmortalAvatar(input: GameState, realmId: string): GameSt
   const next = structuredClone(input);
   const ur = next.upperRealm;
   const c = ur.ownedLowerRealms.find((r) => r.id === realmId && r.ownedByPlayer);
-  if (!c) return input;
+  if (!ur.unlocked || !c) return input;
   if (ur.avatarCooldownYears > 0) {
     next.lastEventMessage = `Immortal Avatar on cooldown (${ur.avatarCooldownYears} yr remaining).`;
     return next;
@@ -720,7 +783,7 @@ export function tickUpperRealmSeason(state: GameState, isWinterClose: boolean): 
     // Periodic rival Immortal King proxy attack against Canglan
     const canglan = ur.ownedLowerRealms.find((r) => r.id === 'canglan');
     const activeKing = ur.rivalKings.find((k) => !k.defeated);
-    if (canglan && activeKing && !canglan.underProxyAttackBy && state.calendar.year % 3 === 0) {
+    if (canglan?.ownedByPlayer && activeKing && !canglan.underProxyAttackBy && state.calendar.year % 3 === 0) {
       canglan.underProxyAttackBy = activeKing.id;
       activeKing.lastAction = 'Sponsoring proxy war inside Canglan.';
       canglan.faithPerSeason = calcLowerRealmFaith(canglan);

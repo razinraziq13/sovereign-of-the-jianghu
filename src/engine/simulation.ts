@@ -44,9 +44,9 @@ import {
   tickDisciplesSeason,
   tickImperialCourtSeason,
 } from './system9';
-import { settlePromises } from './people';
+import { closePersonalRelationships, seasonNumber, settlePromises } from './people';
 import { settleProvince } from './province';
-import { createInitialUpperRealm, tickUpperRealmSeason } from './system10';
+import { createInitialUpperRealm, handDownAscendedLife, tickUpperRealmSeason } from './system10';
 import { generateInitialWorldOrgs, tickWorldOrganizations } from './world';
 import type {
   AuctionLot,
@@ -722,6 +722,12 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   next.auction = generateSeasonalAuction(next.calendar.year, next.calendar.seasonIndex);
   next.lastEventMessage = `Entered Year ${next.calendar.year}, ${SEASONS[next.calendar.seasonIndex]}. Settled ${income >= 0 ? '+' : ''}${income} Spirit Stones.`;
   return next;
+}
+
+export function advanceUpperSeason(input: GameState, reviewedSeason: number, nowMs = Date.now()): GameState {
+  if (!input.upperRealm.unlocked || seasonNumber(input) !== reviewedSeason ||
+      input.calendar.dilemmaResolvedChoice === null) return input;
+  return advanceSeason(input, nowMs);
 }
 
 export function runSeclusion(
@@ -1734,6 +1740,7 @@ export function continueAsHeir(
 
   const next = cloneState(input);
   const oldName = next.cultivator.name;
+  handDownAscendedLife(next, oldName);
   next.cultivator.name = heir.name;
   next.cultivator.age = Math.max(10, heir.age);
   next.cultivator.lifespan = REALMS_CONFIG.baseLifespan;
@@ -1773,16 +1780,19 @@ export function reincarnateSameWorld(
   fresh.historyBook = structuredClone(input.historyBook);
   if (input.people) {
     fresh.people = structuredClone(input.people);
-    for (const record of Object.values(fresh.people)) {
-      if (record?.promise?.status === 'open') delete record.promise;
-    }
+    closePersonalRelationships(fresh);
   }
   fresh.legacy = {
     generation: input.legacy.generation + 1,
     lineageArts: structuredClone(input.legacy.lineageArts),
     champions: structuredClone(input.legacy.champions),
     carriedMemory: memoryClue,
+    ascendedAncestors: structuredClone(input.legacy.ascendedAncestors ?? []),
   };
+  if (input.upperRealm.unlocked) {
+    fresh.upperRealm = structuredClone(input.upperRealm);
+    handDownAscendedLife(fresh, input.cultivator.name);
+  }
   fresh.cultivator.spiritStones += 120;
   fresh.cultivator.qiReserve += 180;
   fresh.calendar.seasonQiRate = calcQiPerTick(fresh);
