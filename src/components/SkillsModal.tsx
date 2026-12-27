@@ -8,9 +8,10 @@ interface SkillsModalProps {
   onEquipManual: (manualId: string) => void;
   onStudyManual: () => void;
   onOpenArtifactArt: () => void;
+  onOpenCodex: () => void;
 }
 
-export function SkillsModal({ state, onClose, onEquipManual, onStudyManual, onOpenArtifactArt }: SkillsModalProps) {
+export function SkillsModal({ state, onClose, onEquipManual, onStudyManual, onOpenArtifactArt, onOpenCodex }: SkillsModalProps) {
   const { cultivator, calendar } = state;
 
   return (
@@ -31,6 +32,9 @@ export function SkillsModal({ state, onClose, onEquipManual, onStudyManual, onOp
             Active Heart Method boosts seasonal Qi speed. Combat techniques multiply Combat Rating.
           </span>
           <div className="row">
+            <button type="button" className="btn" onClick={() => { onClose(); onOpenCodex(); }}>
+              1,850 Codex
+            </button>
             <button type="button" className="btn btn-jade" onClick={() => { onClose(); onOpenArtifactArt(); }}>
               Artifacts & Fusion
             </button>

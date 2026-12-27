@@ -189,6 +189,48 @@ export interface ManualOwned {
   progress: number; // 0..100 within current mastery tier
 }
 
+export type CatalogKind = 'Pill' | 'Item' | 'Talisman';
+export type CatalogTier = 'Mortal' | 'Earth' | 'Heaven' | 'Immortal' | 'Divine';
+export type CraftStation = 'alchemy_hall' | 'forging_pavilion' | 'talisman_desk' | 'blood_altar' | 'gather_or_shop';
+export type CraftQuality = 'impure' | 'standard' | 'pure' | 'perfect';
+export type BatchAmount = 1 | 5 | 10 | 'max';
+export type SellChannel = 'direct' | 'auction' | 'business' | 'donate';
+
+export interface CatalogStats {
+  qi: number;
+  toxicity: number;
+  cp: number;
+  defense: number;
+  breakthroughPct: number;
+  lifespanYears: number;
+}
+
+export interface CatalogRecipeIngredient {
+  materialTag: string;
+  qty: number;
+}
+
+export interface CatalogEntry {
+  id: string;
+  catalog: CatalogKind;
+  category: string;
+  name: string;
+  tier: CatalogTier;
+  effectText: string;
+  stats: CatalogStats;
+  howToBuild: string;
+  station: CraftStation;
+  hallLevelReq: number;
+  recipe: CatalogRecipeIngredient[];
+  basePrice: number;
+}
+
+export interface SatchelStack {
+  itemId: string;
+  quality: CraftQuality;
+  qty: number;
+}
+
 export interface CultivatorState {
   id: string;
   name: string;
@@ -209,6 +251,8 @@ export interface CultivatorState {
   spiritStones: number;
   contribution: number;
   rumors: number;
+  governance: number; // 0..100, boosts direct sell price
+  masterSkill: number; // 0..100, boosts Perfect craft odds
   qiPath: PathProgress;
   bodyPath: PathProgress;
   qiReserve: number;
@@ -216,7 +260,13 @@ export interface CultivatorState {
   ownedManuals: ManualOwned[];
   equippedHeartMethodId: string | null;
   equippedSlots: Record<TechniqueSlot, string | null>;
+  equippedGear: {
+    weapon: string | null;
+    armor: string | null;
+    accessory: string | null;
+  };
   inventory: Record<string, number>;
+  satchel: SatchelStack[];
   alive: boolean;
   deathCause: string | null;
 }
@@ -230,6 +280,8 @@ export interface StrongholdState {
   halls: Record<HallId, number>;
   stewardName: string;
   seclusionSpendingLimit: number;
+  vaultStones: number;
+  scholarlyMaster: boolean;
 }
 
 export interface HistoryEntry {
@@ -306,6 +358,13 @@ export interface CompanionRecord {
   id: string;
   affinity: number; // 0..100
   married: boolean;
+  realmTier: number;
+  combatPower: number;
+  bottlenecked: boolean;
+  pendingBreakthrough: boolean;
+  equippedWeaponId: string | null;
+  equippedArmorId: string | null;
+  equippedManualIds: string[];
 }
 
 export interface HeirRecord {
@@ -316,6 +375,9 @@ export interface HeirRecord {
   elements: ElementId[];
   aptitude: number; // 0..100
   cultivationLevel: number;
+  combatPower: number;
+  equippedWeaponId: string | null;
+  equippedArmorId: string | null;
 }
 
 export interface RelationshipsState {

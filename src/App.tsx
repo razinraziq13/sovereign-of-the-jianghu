@@ -4,6 +4,7 @@ import { AlchemyModal } from './components/AlchemyModal';
 import { ArtifactArtModal } from './components/ArtifactArtModal';
 import { BottomNav } from './components/BottomNav';
 import { BusinessModal } from './components/BusinessModal';
+import { CatalogCraftModal } from './components/CatalogCraftModal';
 import { CityHubScreen } from './components/CityHubScreen';
 import { CreationScreen } from './components/CreationScreen';
 import { FamilyModal } from './components/FamilyModal';
@@ -19,6 +20,13 @@ import { TopHud } from './components/TopHud';
 import { TournamentModal } from './components/TournamentModal';
 import { WarEspionageModal } from './components/WarEspionageModal';
 import { toggleAmbience } from './engine/audio';
+import {
+  batchCraftCatalogItem,
+  batchGiftSatchelItem,
+  batchSellSatchelItem,
+  batchUseSatchelItem,
+  buyCatalogItem,
+} from './engine/crafting';
 import { getAlignmentBand } from './engine/formulas';
 import {
   administerBusiness,
@@ -63,7 +71,7 @@ import {
   useConsumable,
 } from './engine/simulation';
 import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './engine/storage';
-import type { CharacterCreationConfig, GameState, ScreenId } from './engine/types';
+import type { CharacterCreationConfig, CraftStation, GameState, ScreenId } from './engine/types';
 
 export default function App() {
   useDialogFocus();
@@ -82,6 +90,7 @@ export default function App() {
   const [showTournament, setShowTournament] = useState(false);
   const [showArtifactArt, setShowArtifactArt] = useState(false);
   const [showLegacy, setShowLegacy] = useState(false);
+  const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
   const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
 
@@ -234,6 +243,7 @@ export default function App() {
             onOpenAlchemy={() => setShowAlchemy(true)}
             onOpenFamily={() => setShowFamily(true)}
             onOpenWar={() => setShowWar(true)}
+            onOpenCodex={(st) => setCodexStation(st)}
           />
         )}
 
@@ -277,6 +287,7 @@ export default function App() {
             onEquipManual={(manualId) => setState((prev) => (prev ? equipManual(prev, manualId) : prev))}
             onStudyManual={() => setState((prev) => (prev ? performAction(prev, 'study_manual') : prev))}
             onOpenArtifactArt={() => setShowArtifactArt(true)}
+            onOpenCodex={() => setCodexStation('all')}
           />
         )}
 
@@ -285,6 +296,31 @@ export default function App() {
             state={state}
             onClose={() => setShowInventory(false)}
             onUseItem={(itemId) => setState((prev) => (prev ? useConsumable(prev, itemId) : prev))}
+            onUseSatchel={(id, q, b) => setState((prev) => (prev ? batchUseSatchelItem(prev, id, q, b) : prev))}
+            onSellSatchel={(id, q, b, ch) => setState((prev) => (prev ? batchSellSatchelItem(prev, id, q, b, ch) : prev))}
+            onGiftSatchel={(id, q, b, tk, tid) => setState((prev) => (prev ? batchGiftSatchelItem(prev, id, q, b, tk, tid) : prev))}
+            onOpenCodex={() => setCodexStation('all')}
+          />
+        )}
+
+        {codexStation !== null && (
+          <CatalogCraftModal
+            state={state}
+            initialStation={codexStation}
+            onClose={() => setCodexStation(null)}
+            onCraft={(id, batch) => setState((prev) => (prev ? batchCraftCatalogItem(prev, id, batch).state : prev))}
+            onBuy={(id, batch) => setState((prev) => (prev ? buyCatalogItem(prev, id, batch) : prev))}
+            onToggleScholarly={() =>
+              setState((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      stronghold: { ...prev.stronghold, scholarlyMaster: !prev.stronghold.scholarlyMaster },
+                      lastEventMessage: `Hall Master focus: ${!prev.stronghold.scholarlyMaster ? 'Scholarly (+20% Perfect chance)' : 'Standard'}.`,
+                    }
+                  : prev,
+              )
+            }
           />
         )}
 

@@ -1,3 +1,4 @@
+import { getCatalogEntry } from './catalog';
 import {
   BASE_QI_TICK,
   FACTIONS_CONFIG,
@@ -187,8 +188,12 @@ export function calcCombatRating(state: GameState): number {
     : 0;
   const artifactBonus =
     (getArtifactDef(state.natalArtifact?.id)?.combatBonusPerTier ?? 0) * (cultivator.qiPath.tierIndex + 1);
+  const gearCP = Object.values(cultivator.equippedGear ?? {}).reduce((sum, id) => {
+    if (!id) return sum;
+    return sum + (getCatalogEntry(id)?.stats.cp ?? 0);
+  }, 0);
   const daoBonus = (trait.daoCombatBonus ?? 0) + variantBonus + forgeBonus + businessForgeBonus + artifactBonus;
-  return Math.round((cpQi + 0.6 * cpBody) * techMult * elementMult * (1 + daoBonus));
+  return Math.round((cpQi + 0.6 * cpBody) * techMult * elementMult * (1 + daoBonus) + gearCP);
 }
 
 export function calcHallUpgradeCost(currentLevel: number): number {

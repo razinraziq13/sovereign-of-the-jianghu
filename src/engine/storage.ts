@@ -1,4 +1,5 @@
 import { COMPANIONS, FACTIONS_CONFIG } from './data';
+import { getStarterSatchel } from './catalog';
 import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
 export const SAVE_STORAGE_KEY = 'sotj_save_v1';
@@ -25,16 +26,61 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
   if (typeof s.cultivator.rumors !== 'number') {
     s.cultivator.rumors = 0;
   }
+  if (typeof s.cultivator.governance !== 'number') {
+    s.cultivator.governance = 15;
+  }
+  if (typeof s.cultivator.masterSkill !== 'number') {
+    s.cultivator.masterSkill = 10;
+  }
+  if (!s.cultivator.equippedGear) {
+    s.cultivator.equippedGear = { weapon: null, armor: null, accessory: null };
+  }
+  if (!Array.isArray(s.cultivator.satchel)) {
+    s.cultivator.satchel = getStarterSatchel();
+  }
+  if (typeof s.stronghold.vaultStones !== 'number') {
+    s.stronghold.vaultStones = s.stronghold.orgId ? 1500 : 0;
+  }
+  if (typeof s.stronghold.scholarlyMaster !== 'boolean') {
+    s.stronghold.scholarlyMaster = false;
+  }
   if (!Array.isArray(s.businesses)) {
     s.businesses = [];
   }
   if (!s.relationships) {
     s.relationships = {
-      companions: COMPANIONS.map((c) => ({ id: c.id, affinity: 10, married: false })),
+      companions: COMPANIONS.map((c, idx) => ({
+        id: c.id,
+        affinity: 10,
+        married: false,
+        realmTier: 1,
+        combatPower: 450 + idx * 120,
+        bottlenecked: idx === 0 || idx === 3,
+        pendingBreakthrough: false,
+        equippedWeaponId: null,
+        equippedArmorId: null,
+        equippedManualIds: [],
+      })),
       spouseId: null,
       marriageType: null,
       heirs: [],
     };
+  } else {
+    for (let i = 0; i < s.relationships.companions.length; i++) {
+      const c = s.relationships.companions[i];
+      if (typeof c.realmTier !== 'number') c.realmTier = 1;
+      if (typeof c.combatPower !== 'number') c.combatPower = 450 + i * 120;
+      if (typeof c.bottlenecked !== 'boolean') c.bottlenecked = i === 0 || i === 3;
+      if (typeof c.pendingBreakthrough !== 'boolean') c.pendingBreakthrough = false;
+      if (c.equippedWeaponId === undefined) c.equippedWeaponId = null;
+      if (c.equippedArmorId === undefined) c.equippedArmorId = null;
+      if (!Array.isArray(c.equippedManualIds)) c.equippedManualIds = [];
+    }
+    for (const h of s.relationships.heirs) {
+      if (typeof h.combatPower !== 'number') h.combatPower = 120 + h.cultivationLevel * 60;
+      if (h.equippedWeaponId === undefined) h.equippedWeaponId = null;
+      if (h.equippedArmorId === undefined) h.equippedArmorId = null;
+    }
   }
   if (!Array.isArray(s.rivals) || s.rivals.length === 0) {
     s.rivals = buildDefaultRivals();

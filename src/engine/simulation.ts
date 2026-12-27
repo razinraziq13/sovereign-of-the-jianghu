@@ -32,6 +32,8 @@ import {
   formatRealmLabel,
   getAlignmentBand,
 } from './formulas';
+import { getStarterSatchel } from './catalog';
+import { resolvePendingCompanionBreakthroughs } from './crafting';
 import { buildDefaultRivals } from './storage';
 import type {
   AuctionLot,
@@ -153,6 +155,8 @@ export function createInitialGameState(
       spiritStones: trait.startingSpiritStones,
       contribution: 0,
       rumors: 0,
+      governance: 15,
+      masterSkill: 10,
       qiPath: { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false },
       bodyPath: { tierIndex: 0, subRealm: 1, storedQi: 0, mastered: false },
       qiReserve: 120,
@@ -160,7 +164,9 @@ export function createInitialGameState(
       ownedManuals,
       equippedHeartMethodId,
       equippedSlots,
+      equippedGear: { weapon: null, armor: null, accessory: null },
       inventory,
+      satchel: getStarterSatchel(),
       alive: true,
       deathCause: null,
     },
@@ -173,6 +179,8 @@ export function createInitialGameState(
       halls: createEmptyHalls(),
       stewardName: 'Elder Lin',
       seclusionSpendingLimit: 200,
+      vaultStones: 0,
+      scholarlyMaster: false,
     },
     calendar: {
       year: 1,
@@ -188,7 +196,18 @@ export function createInitialGameState(
     },
     businesses: [],
     relationships: {
-      companions: COMPANIONS.map((c) => ({ id: c.id, affinity: 10, married: false })),
+      companions: COMPANIONS.map((c, idx) => ({
+        id: c.id,
+        affinity: 10,
+        married: false,
+        realmTier: 1,
+        combatPower: 450 + idx * 120,
+        bottlenecked: idx === 0 || idx === 3,
+        pendingBreakthrough: false,
+        equippedWeaponId: null,
+        equippedArmorId: null,
+        equippedManualIds: [],
+      })),
       spouseId: null,
       marriageType: null,
       heirs: [],
@@ -607,6 +626,12 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
     if (spy.active) spy.cover = clamp(spy.cover + 5, 0, 100);
   }
 
+  // Resolve gifted breakthrough pills for bottlenecked NPCs
+  const btLogs = resolvePendingCompanionBreakthroughs(next);
+  for (const msg of btLogs) {
+    appendHistory(next, 'family', msg);
+  }
+
   // Advance calendar
   const closingWinter = next.calendar.seasonIndex === 3;
   if (closingWinter) {
@@ -723,6 +748,7 @@ export function joinOrganization(input: GameState, rivalOrgId: string): GameStat
   next.stronghold.isFounder = false;
   next.stronghold.rank = 1;
   next.stronghold.halls = createEmptyHalls();
+  next.stronghold.vaultStones = 1500;
   appendHistory(next, 'organization', `Joined ${org.name} as ${getRankTitle(org.archetype, 1)}.`);
   next.lastEventMessage = `Joined ${org.name} as ${getRankTitle(org.archetype, 1)}.`;
   return next;
@@ -754,6 +780,7 @@ export function foundOrganization(
     ...createEmptyHalls(),
     meditation_pavilion: 1,
   };
+  next.stronghold.vaultStones = 2500;
   appendHistory(
     next,
     'organization',
@@ -986,7 +1013,18 @@ export function courtCompanion(input: GameState, companionId: string): GameState
   next.cultivator.spiritStones -= 40;
   let rec = next.relationships.companions.find((c) => c.id === companionId);
   if (!rec) {
-    rec = { id: companionId, affinity: 10, married: false };
+    rec = {
+      id: companionId,
+      affinity: 10,
+      married: false,
+      realmTier: 1,
+      combatPower: 450,
+      bottlenecked: false,
+      pendingBreakthrough: false,
+      equippedWeaponId: null,
+      equippedArmorId: null,
+      equippedManualIds: [],
+    };
     next.relationships.companions.push(rec);
   }
   rec.affinity = clamp(rec.affinity + 25, 0, 100);
@@ -1054,6 +1092,9 @@ export function conceiveOrAdoptHeir(input: GameState, heirName: string): GameSta
     elements: [],
     aptitude: 40,
     cultivationLevel: 0,
+    combatPower: 120,
+    equippedWeaponId: null,
+    equippedArmorId: null,
   });
   appendHistory(next, 'family', `Welcomed heir ${cleanName} into the household. Spiritual Root awakens at Age 10.`);
   next.lastEventMessage = `Welcomed heir ${cleanName}. Root awakens at Age 10.`;

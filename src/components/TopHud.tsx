@@ -68,13 +68,23 @@ export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenHist
           </div>
         </div>
 
-        <div className="row" style={{ gap: 6 }} title="Spirit Stones">
+        <div className="row" style={{ gap: 6 }} title="Personal Spirit Stones">
           <Coins size={16} color="#7fe3ff" />
           <div className="hud-resource">
             <strong>{formatNumber(cultivator.spiritStones)}</strong>
-            <span className="tiny" style={{ fontSize: 10 }}>Stones</span>
+            <span className="tiny" style={{ fontSize: 10 }}>Personal</span>
           </div>
         </div>
+
+        {state.stronghold.orgId && (
+          <div className="row" style={{ gap: 6 }} title="Organization Vault Stones">
+            <Coins size={15} color="#f5dc8f" />
+            <div className="hud-resource">
+              <strong>{formatNumber(state.stronghold.vaultStones)}</strong>
+              <span className="tiny" style={{ fontSize: 10 }}>Vault</span>
+            </div>
+          </div>
+        )}
 
         <div className="row" style={{ gap: 6 }} title="Qi Reserve">
           <Sparkles size={15} color="#f5dc8f" />

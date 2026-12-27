@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { FACTIONS_CONFIG, getArchetype, getHallDef, getRankTitle, getRealm } from '../engine/data';
 import { calcHallUpgradeCost, formatNumber } from '../engine/formulas';
-import type { GameState, HallId, OrgArchetypeId } from '../engine/types';
+import type { CraftStation, GameState, HallId, OrgArchetypeId } from '../engine/types';
 
 interface StrongholdScreenProps {
   state: GameState;
@@ -30,6 +30,7 @@ interface StrongholdScreenProps {
   onOpenAlchemy: () => void;
   onOpenFamily: () => void;
   onOpenWar: () => void;
+  onOpenCodex: (station: 'all' | CraftStation) => void;
 }
 
 const HALL_PINS: Array<{
@@ -66,6 +67,7 @@ export function StrongholdScreen({
   onOpenAlchemy,
   onOpenFamily,
   onOpenWar,
+  onOpenCodex,
 }: StrongholdScreenProps) {
   const { cultivator, stronghold } = state;
   const [selectedHall, setSelectedHall] = useState<HallId | null>(null);
@@ -288,16 +290,54 @@ export function StrongholdScreen({
               </span>
               <div className="row">
                 {activeHallDef.id === 'alchemy_hall' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-jade"
+                      onClick={() => {
+                        setSelectedHall(null);
+                        onOpenAlchemy();
+                      }}
+                    >
+                      <FlaskConical size={14} />
+                      Quick Cauldron
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setSelectedHall(null);
+                        onOpenCodex('alchemy_hall');
+                      }}
+                    >
+                      200 Pills Codex
+                    </button>
+                  </>
+                )}
+                {activeHallDef.id === 'forging_pavilion' && (
                   <button
                     type="button"
                     className="btn btn-jade"
                     onClick={() => {
                       setSelectedHall(null);
-                      onOpenAlchemy();
+                      onOpenCodex('forging_pavilion');
                     }}
                   >
-                    <FlaskConical size={14} />
-                    Open Cauldron
+                    <Hammer size={14} />
+                    Forge Gear (650+)
+                  </button>
+                )}
+                {activeHallDef.id === 'scripture_library' && (
+                  <button
+                    type="button"
+                    className="btn btn-jade"
+                    onClick={() => {
+                      setSelectedHall(null);
+                      onOpenCodex('talisman_desk');
+                    }}
+                  >
+                    <BookOpen size={14} />
+                    Inscribe Talismans
                   </button>
                 )}
                 <button
