@@ -1,6 +1,8 @@
 import { CrossingsPanel, VoyagingNotice, type CrossingTab } from './CrossingsPanel';
+import { CourtPanel, VoidPanel } from './FrontierPanels';
+import type { FrontierAction } from '../engine/frontier';
 import { UpperSeasonReview } from './UpperSeasonReview';
-import { crossingBlocker, crossingsState, isCrossingPort, NINE_STARS, PORT_NAMES, type CrossingAction } from '../engine/crossings';
+import { crossingBlocker, crossingsState, CHAOS_VOID, HEAVENLY_COURT, NINE_STARS, PORT_NAMES, ROUTES, routeDestination, type RouteId, type CrossingAction } from '../engine/crossings';
 import { ProvincePanel } from './ProvincePanel';
 import { FIRST_DOMAIN, type ProvinceAction } from '../engine/province';
 import { calcControlledRegionsCount } from '../engine/system9';
@@ -30,11 +32,12 @@ import {
   upperBreakthroughCost,
   trueImmortalStage,
 } from '../engine/system10';
-import type { DaoLawId, GameState, UpperDomainId, UpperFactionMode } from '../engine/types';
+import type { DaoLawId, GameState, UpperFactionMode } from '../engine/types';
 
 interface UpperRealmModalProps {
   state: GameState;
   onClose: () => void;
+  onFrontierAction: (action: FrontierAction) => void;
   onCrossingAction: (action: CrossingAction) => void;
   onProvinceAction: (action: ProvinceAction) => void;
   onAdvanceSeason: (season: number) => void;
@@ -43,7 +46,6 @@ interface UpperRealmModalProps {
   onIssueEdict: (id: string) => void;
   onBuildAltar: () => void;
   onShatterVoid: (spouseId: string | null, spiritBeast: string, heirName: string) => void;
-  onTravelDomain: (domain: UpperDomainId) => void;
   onCultivateUpper: (lawId: DaoLawId) => void;
   onUpperBreakthrough: () => void;
   onConvertFaith: (amount: number) => void;
@@ -62,6 +64,7 @@ type UpperTab = 'crossings' | 'province' | 'path' | 'domains' | 'mirror' | 'reun
 export function UpperRealmModal({
   state,
   onClose,
+  onFrontierAction,
   onCrossingAction,
   onProvinceAction,
   onAdvanceSeason,
@@ -70,7 +73,6 @@ export function UpperRealmModal({
   onIssueEdict,
   onBuildAltar,
   onShatterVoid,
-  onTravelDomain,
   onCultivateUpper,
   onUpperBreakthrough,
   onConvertFaith,
@@ -94,6 +96,7 @@ export function UpperRealmModal({
   const { upperRealm: ur, cultivator, stronghold, relationships } = state;
   const realmDef = getUpperRealmDef(ur.immortalRealm);
   const crossing = crossingsState(state);
+  const expedition = ur.frontier?.expedition;
   const observatoryBlocked = crossingBlocker(state, { type: 'calibrate' });
   const gateOpen = cultivator.alive && cultivator.qiPath.tierIndex === 6 && cultivator.qiPath.subRealm === 10 && cultivator.qiPath.mastered;
   const breakthroughCost = upperBreakthroughCost(ur);
@@ -240,8 +243,8 @@ export function UpperRealmModal({
                     </section>
                   </div>
                 </>}
-                {!isCrossingPort(ur.domain) &&
-                  <button className="btn" onClick={() => onTravelDomain(crossing.port)}>Return to {PORT_NAMES[crossing.port]}</button>}
+                {ur.domain === HEAVENLY_COURT && <CourtPanel state={state} onAction={onFrontierAction} />}
+                {ur.domain === CHAOS_VOID && <VoidPanel state={state} onAction={onFrontierAction} />}
                 <button className="btn btn-primary" onClick={() => setTab('crossings')}>Open sky routes</button>
               </div>
             )}
@@ -274,7 +277,7 @@ export function UpperRealmModal({
                     <button type="button" className="btn btn-jade" disabled={!canTrain} onClick={() => onCultivateUpper(selectedLaw)}>
                       <Sparkles size={13} /> Cultivate · 1 action
                     </button>
-                    <button type="button" className="btn" disabled={!canTrain || !!crossing.voyage} onClick={onMineCrystals}>Mine crystals · 1 action</button>
+                    <button type="button" className="btn" disabled={!canTrain || !!crossing.voyage || !!expedition} onClick={onMineCrystals}>Mine crystals · 1 action</button>
                     <button type="button" className="btn btn-primary" disabled={ur.immortalQi < breakthroughCost} onClick={onUpperBreakthrough}>
                       <Zap size={13} /> Breakthrough
                     </button>
@@ -340,13 +343,16 @@ export function UpperRealmModal({
                       </div>
                       <div className="tiny">{d.role}</div>
                       <div className="tiny" style={{ color: 'var(--text-main)' }}>Key: {d.resources}</div>
-                      <button type="button" className="btn btn-primary" disabled={active || !!crossing.voyage}
-                        onClick={() => {
-                          if (isCrossingPort(d.id) && d.id !== crossing.port) setTab('crossings');
-                          else onTravelDomain(d.id);
-                        }}>
-                        {active ? 'Stationed Here' : isCrossingPort(d.id) && d.id !== crossing.port ? 'Plan a skyship route' : 'Traverse Domain'}
-                      </button>
+                      {active ? (
+                        <button type="button" className="btn" disabled={!!crossing.voyage}
+                          onClick={() => setTab('province')}>Open {PORT_NAMES[d.id]}</button>
+                      ) : (
+                        <button type="button" className="btn btn-primary" disabled={!!crossing.voyage || !!expedition}
+                          onClick={() => { setCrossingTab('routes'); setTab('crossings'); }}>
+                          {(Object.keys(ROUTES) as RouteId[]).some(route => routeDestination(route, crossing.port) === d.id)
+                            ? 'Plan a skyship route' : 'Plan a route via Nine Stars'}
+                        </button>
+                      )}
                     </div>
                   );
                 })}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ACCORDS, CARGO, CONTACTS, PORT_NAMES, ROUTES, SKYSHIPS,
-  contactLocation, crossingBlocker, crossingsState, isCrossingPort, otherPort, routeTerms,
+  contactLocation, crossingBlocker, crossingsState, routeDestination, routeTerms, NINE_STARS,
 } from '../engine/crossings';
 import type { Accord, ContactId, CrossingAction } from '../engine/crossings';
 import { FIRST_DOMAIN } from '../engine/province';
@@ -61,14 +61,18 @@ export function CrossingsPanel({ state, tab, onTab, onAction }: {
     </div>
 
     {tab === 'routes' && <>
-      <div className="crossings-map" aria-label="Passages between Azure Cloud and Nine Stars">
-        <strong>{PORT_NAMES[port]}</strong><span aria-hidden="true">→</span><strong>{PORT_NAMES[otherPort(port)]}</strong>
+      <div className="crossings-status" aria-label="Skyship network">
+        <strong>Departures from {PORT_NAMES[port]}</strong>
+        <span>Nine Stars connects Azure Cloud, the Heavenly Court, and the Chaos Void. The Court also runs a direct convoy to the Void.</span>
       </div>
       <div className="crossings-grid">
         {(Object.keys(ROUTES) as (keyof typeof ROUTES)[]).map(route => {
+          const destination = routeDestination(route, port);
+          if (!destination) return null;
           const terms = routeTerms(state, route);
           return <section className="ink-panel card-pad stack" key={route}>
             <h3>{ROUTES[route].name}</h3>
+            <strong>To {PORT_NAMES[destination]}</strong>
             <p>{crossing.accord === 'rescue' && route === 'freewake'
               ? 'Volunteer beacons now guide ships through the islands.' : ROUTES[route].detail}</p>
             <strong>{terms.seasons} {terms.seasons === 1 ? 'season' : 'seasons'} · {terms.toll} crystals · {terms.open ? 'Open' : 'Closed'}</strong>
@@ -89,7 +93,7 @@ export function CrossingsPanel({ state, tab, onTab, onAction }: {
           {crossing.cargo ? <>
             <p>Aboard: {CARGO[crossing.cargo].name}</p>
             {button({ type: 'deliver' }, `Deliver for ${CARGO[crossing.cargo].reward + (crossing.accord === 'free_ports' ? 25 : 0)} crystals`)}
-          </> : isCrossingPort(domain) && button({ type: 'load', cargo: domain === FIRST_DOMAIN ? 'medicine' : 'charts' },
+          </> : (domain === FIRST_DOMAIN || domain === NINE_STARS) && button({ type: 'load', cargo: domain === FIRST_DOMAIN ? 'medicine' : 'charts' },
             domain === FIRST_DOMAIN ? 'Load Azure medicines · 25 crystals' : 'Load Nine Stars charts · 30 crystals')}
           {crossing.passenger ? <>
             <p>Physician Mei is aboard.</p>

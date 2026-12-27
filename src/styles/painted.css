@@ -200,3 +200,9 @@ html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012
 .crossing-control { display:grid; gap:4px }
 .crossing-control button { min-height:40px; white-space:normal }
 @media(max-width:620px){ .crossings-grid { grid-template-columns:minmax(0,1fr) } }
+.court-illustration {
+ background:linear-gradient(0deg,#181522f5 0%,#18152299 30%,transparent 76%),url('/assets/panoramas/heavenly-court.webp') center 55%/cover;
+}
+.void-illustration {
+ background:linear-gradient(0deg,#0b1327f5 0%,#0b132799 30%,transparent 76%),url('/assets/panoramas/chaos-void.webp') center 55%/cover;
+}

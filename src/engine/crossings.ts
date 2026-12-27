@@ -3,14 +3,18 @@ import { FIRST_DOMAIN } from './province';
 import type { GameState, UpperDomainId } from './types';
 
 export const NINE_STARS = 'nine_stars_immortal_continent';
-export type Port = typeof FIRST_DOMAIN | typeof NINE_STARS;
+export const HEAVENLY_COURT = 'supreme_heavenly_court';
+export const CHAOS_VOID = 'chaos_void_demon_abyss';
+export type Port = UpperDomainId;
 export const PORT_NAMES: Record<Port, string> = {
   [FIRST_DOMAIN]: 'Azure Cloud',
   [NINE_STARS]: 'Nine Stars',
+  [HEAVENLY_COURT]: 'Heavenly Court',
+  [CHAOS_VOID]: 'Chaos Void',
 };
 
 export function isCrossingPort(domain: UpperDomainId): domain is Port {
-  return domain === FIRST_DOMAIN || domain === NINE_STARS;
+  return Object.prototype.hasOwnProperty.call(PORT_NAMES, domain);
 }
 
 export const SKYSHIPS = {
@@ -20,9 +24,12 @@ export const SKYSHIPS = {
 export type ShipId = keyof typeof SKYSHIPS;
 
 export const ROUTES = {
-  imperial: { name: 'Court Lantern Route', toll: 45, seasons: 1, detail: 'A warded passage with a Court toll. Open through winter.' },
-  freewake: { name: 'Freewake Passage', toll: 12, seasons: 2, detail: 'A cheaper route through the outer islands. Winter storms normally close departures.' },
-};
+  imperial: { name: 'Court Lantern Route', ends: [FIRST_DOMAIN, NINE_STARS], toll: 45, seasons: 1, detail: 'A warded passage with a Court toll. Open through winter.' },
+  freewake: { name: 'Freewake Passage', ends: [FIRST_DOMAIN, NINE_STARS], toll: 12, seasons: 2, detail: 'A cheaper route through the outer islands. Winter storms normally close departures.' },
+  jade: { name: 'Jade Causeway', ends: [NINE_STARS, HEAVENLY_COURT], toll: 55, seasons: 1, detail: 'The Court registry connects Nine Stars to the capital year-round.' },
+  rift: { name: 'Rift Current', ends: [NINE_STARS, CHAOS_VOID], toll: 65, seasons: 2, detail: 'A frontier passage. Winter departures into the Void need Space Dao 3 or Court convoy wards.' },
+  convoy: { name: 'Wardship Convoy', ends: [HEAVENLY_COURT, CHAOS_VOID], toll: 95, seasons: 1, detail: 'A protected route between the capital and the Void outpost.' },
+} satisfies Record<string, { name: string; ends: [Port, Port]; toll: number; seasons: number; detail: string }>;
 export type RouteId = keyof typeof ROUTES;
 
 export const CARGO = {
@@ -83,8 +90,10 @@ export function crossingsState(state: GameState): CrossingsState {
   };
 }
 
-export function otherPort(port: Port): Port {
-  return port === FIRST_DOMAIN ? NINE_STARS : FIRST_DOMAIN;
+export function routeDestination(route: RouteId, port: Port): Port | undefined {
+  const [first, second] = ROUTES[route].ends;
+  if (port === first) return second;
+  if (port === second) return first;
 }
 
 export function contactLocation(state: GameState, id: ContactId): Port | 'transit' | 'aboard' {
@@ -110,10 +119,19 @@ export type CrossingAction =
 export function routeTerms(state: GameState, route: RouteId) {
   const { accord } = crossingsState(state);
   if (route === 'imperial') return { toll: accord === 'court' ? 15 : ROUTES.imperial.toll, seasons: 1, open: true };
-  return {
+  if (route === 'freewake') return {
     toll: accord === 'free_ports' ? 0 : ROUTES.freewake.toll,
     seasons: accord === 'rescue' ? 1 : ROUTES.freewake.seasons,
     open: accord === 'rescue' || state.calendar.seasonIndex !== 3,
+  };
+  const { frontier, daoLaws } = state.upperRealm;
+  const laws = frontier?.laws;
+  if (route === 'jade') return { toll: ROUTES.jade.toll - (laws?.openSky ? 25 : 0) -
+    (frontier?.faction === 'seals' ? 10 : 0), seasons: 1, open: true };
+  if (route === 'convoy') return { toll: ROUTES.convoy.toll - (laws?.voidWards ? 35 : 0), seasons: 1, open: true };
+  return {
+    toll: ROUTES.rift.toll, seasons: ROUTES.rift.seasons,
+    open: state.calendar.seasonIndex !== 3 || state.upperRealm.domain === CHAOS_VOID || daoLaws.space >= 3 || !!laws?.voidWards,
   };
 }
 
@@ -124,6 +142,7 @@ export function crossingBlocker(state: GameState, action: CrossingAction): strin
   const domain = state.upperRealm.domain;
   if (!state.cultivator.alive || !state.upperRealm.unlocked) return 'Cross the Heavenly Gate first.';
   if (crossing.voyage) return 'Available again after you dock.';
+  if (state.upperRealm.frontier?.expedition) return 'Return from your Void expedition first.';
   if (!isCrossingPort(domain)) return 'Return to your home port first.';
 
   switch (action.type) {
@@ -140,7 +159,7 @@ export function crossingBlocker(state: GameState, action: CrossingAction): strin
       if (crystals < CARGO[action.cargo].cost) return 'You need more crystals.';
       return;
     case 'deliver':
-      if (!crossing.cargo || CARGO[crossing.cargo].origin === domain) return 'Carry a shipment here from the other port.';
+      if (!crossing.cargo || (domain !== FIRST_DOMAIN && domain !== NINE_STARS) || CARGO[crossing.cargo].origin === domain) return 'Carry a shipment here from the other port.';
       return;
     case 'calibrate':
       if (domain !== NINE_STARS) return 'Visit the Nine Stars observatory first.';
@@ -163,6 +182,7 @@ export function crossingBlocker(state: GameState, action: CrossingAction): strin
       return;
     case 'depart': {
       if (!crossing.ship) return 'Buy a skyship first.';
+      if (!routeDestination(action.route, domain)) return 'This route does not depart from your port.';
       const terms = routeTerms(state, action.route);
       if (!terms.open) return 'Closed by winter storms.';
       if (actions < 1) return 'Departure costs one seasonal action.';
@@ -233,7 +253,7 @@ export function applyCrossingAction(input: GameState, action: CrossingAction): G
       break;
     case 'depart': {
       const terms = routeTerms(next, action.route);
-      const destination = otherPort(port);
+      const destination = routeDestination(action.route, port)!;
       crossing.voyage = { route: action.route, from: port, destination, arrival: now + terms.seasons };
       ur.immortalCrystals -= terms.toll;
       next.calendar.actionsRemaining -= 1;

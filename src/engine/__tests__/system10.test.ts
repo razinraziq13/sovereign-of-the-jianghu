@@ -17,7 +17,6 @@ import {
   setUpperFactionMode,
   shatterVoidAndAscend,
   tickUpperRealmSeason,
-  travelUpperDomain,
   triggerAscendedReunion,
 } from '../system10';
 
@@ -59,8 +58,7 @@ describe('System 10: Upper Immortal Realm & Cross-Realm Dynasty', () => {
 
   it('supports Upper Realm cultivation, 4 Heavenly Domains, Dao Laws, breakthroughs, and dual economy', () => {
     let s = makeAscendedState();
-    s = travelUpperDomain(s, 'chaos_void_demon_abyss');
-    expect(s.upperRealm.domain).toBe('chaos_void_demon_abyss');
+    s.upperRealm.domain = 'chaos_void_demon_abyss';
 
     s = convertFaithToCrystals(s, 100);
     expect(s.upperRealm.incenseFaith).toBe(500);
