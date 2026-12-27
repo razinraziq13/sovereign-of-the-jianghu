@@ -5,12 +5,16 @@ import type { GameState, UpperDomainId } from './types';
 export const NINE_STARS = 'nine_stars_immortal_continent';
 export const HEAVENLY_COURT = 'supreme_heavenly_court';
 export const CHAOS_VOID = 'chaos_void_demon_abyss';
+export const BROKEN_SEA = 'broken_sky_sea';
+export const REALM_BORDERLANDS = 'realm_borderlands';
 export type Port = UpperDomainId;
 export const PORT_NAMES: Record<Port, string> = {
   [FIRST_DOMAIN]: 'Azure Cloud',
   [NINE_STARS]: 'Nine Stars',
   [HEAVENLY_COURT]: 'Heavenly Court',
   [CHAOS_VOID]: 'Chaos Void',
+  [BROKEN_SEA]: 'Broken Sky Sea',
+  [REALM_BORDERLANDS]: 'Realm Borderlands',
 };
 
 export function isCrossingPort(domain: UpperDomainId): domain is Port {
@@ -29,6 +33,10 @@ export const ROUTES = {
   jade: { name: 'Jade Causeway', ends: [NINE_STARS, HEAVENLY_COURT], toll: 55, seasons: 1, detail: 'The Court registry connects Nine Stars to the capital year-round.' },
   rift: { name: 'Rift Current', ends: [NINE_STARS, CHAOS_VOID], toll: 65, seasons: 2, detail: 'A frontier passage. Winter departures into the Void need Space Dao 3 or Court convoy wards.' },
   convoy: { name: 'Wardship Convoy', ends: [HEAVENLY_COURT, CHAOS_VOID], toll: 95, seasons: 1, detail: 'A protected route between the capital and the Void outpost.' },
+  wreckline: { name: 'Wreckline Route', ends: [NINE_STARS, BROKEN_SEA], toll: 45, seasons: 1, detail: 'A Free Pilots’ route from Nine Stars to Driftwood Harbor.' },
+  stormbreak: { name: 'Stormbreak Passage', ends: [CHAOS_VOID, BROKEN_SEA], toll: 70, seasons: 2, detail: 'Winter departures from Wardlight require a repaired Beacon Island light.' },
+  pilgrims: { name: 'Pilgrim Road', ends: [HEAVENLY_COURT, REALM_BORDERLANDS], toll: 55, seasons: 1, detail: 'Chartered passenger and supply route through the Treaty Gate.' },
+  bridge: { name: 'Lantern Bridge', ends: [BROKEN_SEA, REALM_BORDERLANDS], toll: 40, seasons: 1, detail: 'An independent route between the harbor and the border settlements.' },
 } satisfies Record<string, { name: string; ends: [Port, Port]; toll: number; seasons: number; detail: string }>;
 export type RouteId = keyof typeof ROUTES;
 
@@ -47,6 +55,10 @@ export const CONTACTS = {
     offer: 'Take me and Azure medicines through Freewake. I can reopen the island clinic once we reach Nine Stars.' },
   su: { name: 'Astronomer Su', role: 'Nine Stars observatory keeper', itinerary: [NINE_STARS, NINE_STARS, FIRST_DOMAIN, 'transit'],
     offer: 'The observatory logs prove the Lantern Route can remain open. I’ll give you a copy for the petition.' },
+  lu: { name: 'Pilot Lu', role: 'Free Pilots’ navigator', itinerary: [BROKEN_SEA, BROKEN_SEA, NINE_STARS, 'transit'],
+    offer: 'Help the Lost Fleet at Driftwood Harbor and the Free Pilots will cut your Wreckline tolls.' },
+  xie: { name: 'Mediator Xie', role: 'Borderlands envoy', itinerary: [REALM_BORDERLANDS, HEAVENLY_COURT, REALM_BORDERLANDS, BROKEN_SEA],
+    offer: 'The settlements can end their charter dispute if someone funds relief and witnesses a treaty at the Gate.' },
 } as const;
 export type ContactId = keyof typeof CONTACTS;
 export type Accord = 'court' | 'free_ports' | 'rescue';
@@ -118,7 +130,12 @@ export type CrossingAction =
 
 export function routeTerms(state: GameState, route: RouteId) {
   const { accord } = crossingsState(state);
-  if (route === 'imperial') return { toll: accord === 'court' ? 15 : ROUTES.imperial.toll, seasons: 1, open: true };
+  const campaign = state.upperRealm.campaign;
+  const decree = campaign?.decree;
+  const celestialLaw = decree?.status !== 'failed' ? decree?.law : undefined;
+  const toll = (base: number, discount: number) => Math.max(0, base - discount);
+  if (route === 'imperial') return { toll: toll(accord === 'court' ? 15 : ROUTES.imperial.toll,
+    celestialLaw === 'open_gates' ? 20 : 0), seasons: 1, open: true };
   if (route === 'freewake') return {
     toll: accord === 'free_ports' ? 0 : ROUTES.freewake.toll,
     seasons: accord === 'rescue' ? 1 : ROUTES.freewake.seasons,
@@ -126,9 +143,20 @@ export function routeTerms(state: GameState, route: RouteId) {
   };
   const { frontier, daoLaws } = state.upperRealm;
   const laws = frontier?.laws;
-  if (route === 'jade') return { toll: ROUTES.jade.toll - (laws?.openSky ? 25 : 0) -
-    (frontier?.faction === 'seals' ? 10 : 0), seasons: 1, open: true };
-  if (route === 'convoy') return { toll: ROUTES.convoy.toll - (laws?.voidWards ? 35 : 0), seasons: 1, open: true };
+  if (route === 'jade') return { toll: toll(ROUTES.jade.toll, (laws?.openSky ? 25 : 0) +
+    (frontier?.faction === 'seals' ? 10 : 0) + (celestialLaw === 'open_gates' ? 20 : 0)), seasons: 1, open: true };
+  if (route === 'convoy') return { toll: toll(ROUTES.convoy.toll, (laws?.voidWards ? 35 : 0) +
+    (celestialLaw === 'protection' ? 25 : 0)), seasons: 1, open: true };
+  if (route === 'wreckline') return { toll: toll(ROUTES.wreckline.toll, campaign?.rescuedFleet ? 15 : 0), seasons: 1, open: true };
+  if (route === 'stormbreak') return {
+    toll: toll(ROUTES.stormbreak.toll, celestialLaw === 'protection' ? 25 : 0),
+    seasons: campaign?.repairedBeacon ? 1 : 2,
+    open: state.calendar.seasonIndex !== 3 || state.upperRealm.domain === BROKEN_SEA || !!campaign?.repairedBeacon,
+  };
+  if (route === 'pilgrims' || route === 'bridge') return {
+    toll: toll(ROUTES[route].toll, (campaign?.borderTreaty ? 15 : 0) + (celestialLaw === 'autonomy' ? 20 : 0)),
+    seasons: 1, open: true,
+  };
   return {
     toll: ROUTES.rift.toll, seasons: ROUTES.rift.seasons,
     open: state.calendar.seasonIndex !== 3 || state.upperRealm.domain === CHAOS_VOID || daoLaws.space >= 3 || !!laws?.voidWards,

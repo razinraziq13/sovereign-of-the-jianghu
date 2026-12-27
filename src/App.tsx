@@ -1,5 +1,6 @@
 import { PeopleModal } from './components/PeopleModal';
 import { interactWithPerson, type PersonId } from './engine/people';
+import { applyCampaignAction } from './engine/campaign';
 import { applyFrontierAction } from './engine/frontier';
 import { applyCrossingAction } from './engine/crossings';
 import { provinceAction } from './engine/province';
@@ -514,6 +515,7 @@ export default function App() {
           <UpperRealmModal
             state={state}
             onClose={() => setShowUpperRealm(false)}
+            onCampaignAction={(action) => setState(prev => prev ? applyCampaignAction(prev, action) : prev)}
             onFrontierAction={(action) => setState(prev => prev ? applyFrontierAction(prev, action) : prev)}
             onCrossingAction={(action) => setState(prev => prev ? applyCrossingAction(prev, action) : prev)}
             onProvinceAction={(action) => setState(prev => prev ? provinceAction(prev, action) : prev)}

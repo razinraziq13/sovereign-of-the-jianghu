@@ -206,3 +206,9 @@ html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012
 .void-illustration {
  background:linear-gradient(0deg,#0b1327f5 0%,#0b132799 30%,transparent 76%),url('/assets/panoramas/chaos-void.webp') center 55%/cover;
 }
+.broken-sea-illustration {
+ background:linear-gradient(0deg,#091f24f5 0%,#091f2499 30%,transparent 76%),url('/assets/panoramas/broken-sea.webp') center 55%/cover;
+}
+.borderlands-illustration {
+ background:linear-gradient(0deg,#222516f5 0%,#22251699 30%,transparent 76%),url('/assets/panoramas/realm-borderlands.webp') center 55%/cover;
+}
