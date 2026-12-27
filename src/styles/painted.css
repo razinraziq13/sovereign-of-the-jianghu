@@ -106,9 +106,9 @@ button.list-row:hover { border-color:var(--border-bright) }
  .title-copy:has(.guide) { width:90vw }
  .title-copy:has(.guide) h1,.title-copy:has(.guide) .title-rule { display:none }
  .guide { margin-top:24px }
- .topbar-right > .row:last-child { position:absolute; right:8px; top:8px }
+ .topbar-right > .row:last-child { position:static; grid-column:1/-1; justify-content:flex-end; gap:5px }
  .topbar-center-plaque { grid-column:1; grid-row:2; font-size:13px; justify-self:start; border:none; padding:0; background:none; box-shadow:none }
- .topbar-left { grid-column:1/-1; padding-right:166px }
+ .topbar-left { grid-column:1/-1; padding-right:0 }
  .topbar-right { display:contents }
  .ornate-topbar { grid-template-columns:1fr auto auto auto auto; column-gap:5px }
  .topbar-center-plaque .font-hanzi { display:none }
@@ -151,15 +151,15 @@ html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012
  .ornate-topbar { grid-template-columns:minmax(0,1fr) auto auto auto auto; row-gap:5px }
  .topbar-center-plaque { font:600 13px Georgia,serif; letter-spacing:0 }
  .topbar-right > .hud-resource:first-child { grid-row:2; grid-column:2 }
- .action-pips { position:absolute; top:43px; right:12px }
+ .action-pips { position:static }
  .hud-lifespan-bar { display:none }
- .topbar-right > .row:last-child { top:4px }
+ .topbar-right > .row:last-child { grid-column:1/-1; justify-content:space-between }
  .topbar-right .icon-square-btn { min-height:33px }
- .topbar-left { min-height:48px }
+ .topbar-left { min-height:44px }
  .ornate-bottombar { background:var(--bg-deep) }
 }
 @media(max-width:365px){
  .topbar-right > .hud-resource:first-child { grid-column:1; grid-row:3 }
  .topbar-left .tiny { font-size:10px }
- .topbar-left { gap:5px; padding-right:153px }
+ .topbar-left { gap:5px; padding-right:0 }
 }

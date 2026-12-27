@@ -2,6 +2,7 @@ import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
 import { createInitialOrgRoster } from './roster';
 import { createInitialImperialCourt, createInitialTravelState } from './system9';
+import { createInitialUpperRealm } from './system10';
 import { generateInitialWorldOrgs } from './world';
 import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
@@ -112,6 +113,9 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
   }
   if (!s.travel || !s.travel.currentRegion) {
     s.travel = createInitialTravelState(s.calendar.year + s.calendar.seasonIndex);
+  }
+  if (!s.upperRealm || !Array.isArray(s.upperRealm.ownedLowerRealms)) {
+    s.upperRealm = createInitialUpperRealm();
   }
   if (!Array.isArray(s.spies)) s.spies = [];
   if (s.activeWar === undefined) s.activeWar = null;

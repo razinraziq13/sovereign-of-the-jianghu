@@ -44,6 +44,7 @@ import {
   tickDisciplesSeason,
   tickImperialCourtSeason,
 } from './system9';
+import { createInitialUpperRealm, tickUpperRealmSeason } from './system10';
 import { generateInitialWorldOrgs, tickWorldOrganizations } from './world';
 import type {
   AuctionLot,
@@ -229,6 +230,7 @@ export function createInitialGameState(
     disciples: [],
     imperialCourt: createInitialImperialCourt(),
     travel: createInitialTravelState(1),
+    upperRealm: createInitialUpperRealm(),
     spies: [],
     activeWar: null,
     tournament: null,
@@ -657,6 +659,7 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   refreshSeasonalRoster(next);
   tickDisciplesSeason(next, closingWinter);
   tickImperialCourtSeason(next, closingWinter);
+  tickUpperRealmSeason(next, closingWinter);
   next.travel.tavernProdigy = createTavernProdigy(next.calendar.year * 10 + next.calendar.seasonIndex + 1);
 
   // Advance calendar

@@ -20,6 +20,7 @@ import { SkillsModal } from './components/SkillsModal';
 import { StrongholdScreen } from './components/StrongholdScreen';
 import { TopHud } from './components/TopHud';
 import { TournamentModal } from './components/TournamentModal';
+import { UpperRealmModal } from './components/UpperRealmModal';
 import { WarEspionageModal } from './components/WarEspionageModal';
 import { WorldMapModal } from './components/WorldMapModal';
 import { toggleAmbience } from './engine/audio';
@@ -99,6 +100,22 @@ import {
   travelToRegion,
   upgradeTravelGear,
 } from './engine/system9';
+import {
+  attemptUpperBreakthrough,
+  bestowLowerRelic,
+  blessLowerBloodline,
+  buildAscensionAltar,
+  burnFaithForDao,
+  challengeImmortalKing,
+  convertFaithToCrystals,
+  cultivateUpperRealm,
+  descendImmortalAvatar,
+  sendImmortalWhisper,
+  setUpperFactionMode,
+  shatterVoidAndAscend,
+  travelUpperDomain,
+  triggerAscendedReunion,
+} from './engine/system10';
 import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './engine/storage';
 import type { CharacterCreationConfig, CraftStation, GameState, ScreenId } from './engine/types';
 
@@ -122,6 +139,7 @@ export default function App() {
   const [showWorldMap, setShowWorldMap] = useState(false);
   const [showRoster, setShowRoster] = useState(false);
   const [showImperial, setShowImperial] = useState(false);
+  const [showUpperRealm, setShowUpperRealm] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
   const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
@@ -227,6 +245,7 @@ export default function App() {
           onToggleAudio={() => setAudioOn(toggleAmbience())}
           onOpenLegacy={() => setShowLegacy(true)}
           onOpenWorldMap={() => setShowWorldMap(true)}
+          onOpenUpperRealm={() => setShowUpperRealm(true)}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSave={() => setShowSave(true)}
         />
@@ -293,6 +312,7 @@ export default function App() {
             onOpenTournament={() => setShowTournament(true)}
             onOpenWorldMap={() => setShowWorldMap(true)}
             onOpenImperial={() => setShowImperial(true)}
+            onOpenUpperRealm={() => setShowUpperRealm(true)}
           />
         )}
 
@@ -461,6 +481,27 @@ export default function App() {
             onDeclareOutlaw={(orgId) => setState((prev) => (prev ? declareImperialOutlaw(prev, orgId) : prev))}
             onResolveRaid={(mode) => setState((prev) => (prev ? resolveDragonGuardRaid(prev, mode) : prev))}
             onOverthrowCourt={() => setState((prev) => (prev ? overthrowImperialCourt(prev) : prev))}
+          />
+        )}
+
+        {showUpperRealm && (
+          <UpperRealmModal
+            state={state}
+            onClose={() => setShowUpperRealm(false)}
+            onBuildAltar={() => setState((prev) => (prev ? buildAscensionAltar(prev) : prev))}
+            onShatterVoid={(sp, beast, heir) => setState((prev) => (prev ? shatterVoidAndAscend(prev, sp, beast, heir) : prev))}
+            onTravelDomain={(d) => setState((prev) => (prev ? travelUpperDomain(prev, d) : prev))}
+            onCultivateUpper={(law) => setState((prev) => (prev ? cultivateUpperRealm(prev, law) : prev))}
+            onUpperBreakthrough={() => setState((prev) => (prev ? attemptUpperBreakthrough(prev) : prev))}
+            onConvertFaith={(amt) => setState((prev) => (prev ? convertFaithToCrystals(prev, amt) : prev))}
+            onBurnFaithForDao={() => setState((prev) => (prev ? burnFaithForDao(prev) : prev))}
+            onSetFaction={(mode, name) => setState((prev) => (prev ? setUpperFactionMode(prev, mode, name) : prev))}
+            onSendWhisper={(rid, dir) => setState((prev) => (prev ? sendImmortalWhisper(prev, rid, dir) : prev))}
+            onBestowRelic={(rid, tier) => setState((prev) => (prev ? bestowLowerRelic(prev, rid, tier) : prev))}
+            onBlessBloodline={(rid) => setState((prev) => (prev ? blessLowerBloodline(prev, rid) : prev))}
+            onDescendAvatar={(rid) => setState((prev) => (prev ? descendImmortalAvatar(prev, rid) : prev))}
+            onTriggerReunion={() => setState((prev) => (prev ? triggerAscendedReunion(prev) : prev))}
+            onChallengeKing={(kid) => setState((prev) => (prev ? challengeImmortalKing(prev, kid) : prev))}
           />
         )}
 

@@ -303,7 +303,8 @@ export interface HistoryEntry {
     | 'tournament'
     | 'legacy'
     | 'imperial'
-    | 'travel';
+    | 'travel'
+    | 'upper_realm';
   summary: string;
   faction?: string;
 }
@@ -564,7 +565,7 @@ export interface GazetteEntry {
   year: number;
   season: Season;
   region: RegionId;
-  kind: 'war' | 'diplomacy' | 'upgrade' | 'succession' | 'founded' | 'imperial';
+  kind: 'war' | 'diplomacy' | 'upgrade' | 'succession' | 'founded' | 'imperial' | 'upper_realm';
   headline: string;
 }
 
@@ -732,6 +733,77 @@ export interface TravelState {
   tavernProdigy: TavernProdigy | null;
 }
 
+export type UpperDomainId =
+  | 'azure_cloud_lower_heavens'
+  | 'nine_stars_immortal_continent'
+  | 'chaos_void_demon_abyss'
+  | 'supreme_heavenly_court';
+
+export type DaoLawId = 'sword' | 'space' | 'time' | 'flame' | 'karma' | 'chaos';
+export type UpperRealmStage = 'Early' | 'Mid' | 'Late' | 'Apex';
+export type UpperFactionMode = 'loose' | 'super_sect' | 'immortal_dynasty';
+
+export interface LowerRealmCharter {
+  id: string;
+  name: string;
+  hanzi: string;
+  ownedByPlayer: boolean;
+  heirName: string;
+  controlledRegions: number;
+  vassalCount: number;
+  ancestralPrestige: number;
+  faithPerSeason: number;
+  underProxyAttackBy: string | null;
+  activeDirective: 'expand' | 'fortify' | 'alliance' | null;
+  whisperUsedThisYear: boolean;
+  relicUsedThisSeason: boolean;
+  bloodlineBlessingYears: number;
+  ownerKingId: string | null;
+}
+
+export interface AscendedElder {
+  id: string;
+  name: string;
+  role: 'Heir' | 'Spouse' | 'Disciple';
+  portraitPath: string;
+  combatPower: number;
+  inheritedArts: string[];
+  ascendedYear: number;
+}
+
+export interface RivalImmortalKing {
+  id: string;
+  name: string;
+  title: string;
+  charterId: string;
+  combatPower: number;
+  defeated: boolean;
+  lastAction: string;
+}
+
+export interface UpperRealmState {
+  unlocked: boolean;
+  altarBuilt: boolean;
+  ascendedSpouseId: string | null;
+  spiritBeast: string;
+  emergencyEdictsRemaining: number;
+  domain: UpperDomainId;
+  immortalRealm: number; // 8..12
+  immortalStage: UpperRealmStage;
+  immortalQi: number;
+  immortalCrystals: number;
+  incenseFaith: number;
+  daoLaws: Record<DaoLawId, number>;
+  daoBoostSeasons: number;
+  backlashYears: number;
+  avatarCooldownYears: number;
+  factionMode: UpperFactionMode;
+  factionName: string;
+  ascendedReunions: AscendedElder[];
+  ownedLowerRealms: LowerRealmCharter[];
+  rivalKings: RivalImmortalKing[];
+}
+
 export interface GameState {
   version: 3;
   cultivator: CultivatorState;
@@ -746,6 +818,7 @@ export interface GameState {
   disciples: PersonalDisciple[];
   imperialCourt: ImperialCourtState;
   travel: TravelState;
+  upperRealm: UpperRealmState;
   spies: SpyRecord[];
   activeWar: ActiveWarState | null;
   tournament: TournamentState | null;

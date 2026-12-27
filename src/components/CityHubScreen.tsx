@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Backpack, Building2, Coins, Compass, Eye, Gavel, Heart, Landmark, Lock, Store, Trophy, Users, X } from 'lucide-react';
+import { Backpack, Building2, Cloud, Coins, Compass, Eye, Gavel, Heart, Landmark, Lock, Store, Trophy, Users, X } from 'lucide-react';
 import { FACTIONS_CONFIG, MANUALS_CONFIG, getArchetype, getItemDef, getManualDef } from '../engine/data';
 import { formatNumber } from '../engine/formulas';
 import type { GameState, ShopId } from '../engine/types';
@@ -15,6 +15,7 @@ interface CityHubScreenProps {
   onOpenTournament: () => void;
   onOpenWorldMap: () => void;
   onOpenImperial: () => void;
+  onOpenUpperRealm: () => void;
 }
 
 type HubModal = ShopId | 'factions' | null;
@@ -50,6 +51,7 @@ export function CityHubScreen({
   onOpenTournament,
   onOpenWorldMap,
   onOpenImperial,
+  onOpenUpperRealm,
 }: CityHubScreenProps) {
   const [modal, setModal] = useState<HubModal>(null);
   const { cultivator, stronghold, auction, rivals } = state;
@@ -112,6 +114,14 @@ export function CityHubScreen({
           >
             <Landmark size={14} />
             Imperial Citadel (朝廷)
+          </button>
+          <button
+            type="button"
+            className="scenic-pill-btn"
+            onClick={onOpenUpperRealm}
+          >
+            <Cloud size={14} />
+            Upper Realm (仙界)
           </button>
         </div>
       </div>
