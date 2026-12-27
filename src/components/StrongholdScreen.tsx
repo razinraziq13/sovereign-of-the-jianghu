@@ -1,3 +1,4 @@
+import { PEOPLE, personRecord, type PersonId } from '../engine/people';
 import { useState } from 'react';
 import {
   BookOpen,
@@ -31,6 +32,7 @@ interface StrongholdScreenProps {
   onOpenFamily: () => void;
   onOpenWar: () => void;
   onOpenRoster: () => void;
+  onOpenPerson: (id: PersonId) => void;
   onOpenCodex: (station: 'all' | CraftStation) => void;
 }
 
@@ -49,15 +51,6 @@ const HALL_PINS: Array<{
   { id: 'mountain_array', hanzi: '护山大阵', left: '78%', top: '68%', icon: Shield },
 ];
 
-const ELDER_PREVIEW = [
-  { name: 'Elder Liu', img: 'assets/portraits/male_grandmaster.jpg' },
-  { name: 'Master Qing', img: 'assets/portraits/female_grandmaster.jpg' },
-  { name: 'Yue Jin', img: 'assets/portraits/female_youth_unmarked.jpg' },
-  { name: 'Chen Wu', img: 'assets/portraits/male_youth_unmarked.jpg' },
-  { name: 'Blade Zhen', img: 'assets/portraits/male_youth_scar.jpg' },
-  { name: 'Sister Shen', img: 'assets/portraits/female_youth_scar.jpg' },
-];
-
 export function StrongholdScreen({
   state,
   onJoinOrg,
@@ -69,6 +62,7 @@ export function StrongholdScreen({
   onOpenFamily,
   onOpenWar,
   onOpenRoster,
+  onOpenPerson,
   onOpenCodex,
 }: StrongholdScreenProps) {
   const { cultivator, stronghold } = state;
@@ -109,15 +103,14 @@ export function StrongholdScreen({
       {/* LEFT / MAIN: Bamboo Elder Strip + Interactive Mountain Compound Map Pins */}
       <div className="stronghold-map-area">
         <div className="elder-strip">
-          {ELDER_PREVIEW.map((elder) => (
-            <div key={elder.name} className="elder-card">
-              <img src={elder.img} alt={elder.name} />
+          {PEOPLE.map((elder) => (
+            <button key={elder.id} type="button" className="elder-card person-button" onClick={() => onOpenPerson(elder.id)}>
+              <img src={`assets/portraits/${elder.portrait}.jpg`} alt="" />
               <div className="elder-name">{elder.name}</div>
               <div className="elder-icons">
-                <Heart size={10} fill="currentColor" />
-                <Swords size={10} color="#6b5638" />
+                <Heart size={10} fill="currentColor" /> {personRecord(state, elder.id).trust}
               </div>
-            </div>
+            </button>
           ))}
         </div>
 

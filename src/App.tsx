@@ -1,3 +1,6 @@
+import { PeopleModal } from './components/PeopleModal';
+import { interactWithPerson, type PersonId } from './engine/people';
+import { provinceAction } from './engine/province';
 import { useDialogFocus } from './components/useDialogFocus';
 import { useEffect, useState } from 'react';
 import { AlchemyModal } from './components/AlchemyModal';
@@ -141,6 +144,7 @@ export default function App() {
   const [showWorldMap, setShowWorldMap] = useState(false);
   const [showRoster, setShowRoster] = useState(false);
   const [showImperial, setShowImperial] = useState(false);
+  const [selectedPerson, setSelectedPerson] = useState<PersonId | null>(null);
   const [showUpperRealm, setShowUpperRealm] = useState(false);
   const [showCheats, setShowCheats] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
@@ -249,6 +253,7 @@ export default function App() {
           onOpenLegacy={() => setShowLegacy(true)}
           onOpenWorldMap={() => setShowWorldMap(true)}
           onOpenUpperRealm={() => setShowUpperRealm(true)}
+          onOpenPeople={() => setSelectedPerson('liu')}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSave={() => setShowSave(true)}
           onOpenCheats={() => setShowCheats(true)}
@@ -268,6 +273,12 @@ export default function App() {
           </div>
         )}
 
+        {screen === 'sanctuary' && state.cultivator.qiPath.mastered && !state.upperRealm.unlocked && (
+          <div className="gate-invitation ink-panel">
+            <span>Immortal Ascension 10 mastered</span>
+            <button className="btn btn-primary" onClick={() => setShowUpperRealm(true)}>Approach the Heavenly Gate</button>
+          </div>
+        )}
         {screen === 'sanctuary' && (
           <SanctuaryScreen
             state={state}
@@ -299,6 +310,7 @@ export default function App() {
             onOpenAlchemy={() => setShowAlchemy(true)}
             onOpenFamily={() => setShowFamily(true)}
             onOpenWar={() => setShowWar(true)}
+            onOpenPerson={setSelectedPerson}
             onOpenRoster={() => setShowRoster(true)}
             onOpenCodex={(st) => setCodexStation(st)}
           />
@@ -488,10 +500,18 @@ export default function App() {
           />
         )}
 
+        {selectedPerson && (
+          <PeopleModal state={state} initialId={selectedPerson}
+            onClose={() => setSelectedPerson(null)}
+            onAction={(id, action) => setState(previous => previous ? interactWithPerson(previous, id, action) : previous)}
+          />
+        )}
         {showUpperRealm && (
           <UpperRealmModal
             state={state}
             onClose={() => setShowUpperRealm(false)}
+            onProvinceAction={(action) => setState(prev => prev ? provinceAction(prev, action) : prev)}
+            onAdvanceSeason={() => setState(prev => prev ? advanceSeason(prev, Date.now()) : prev)}
             onBuildAltar={() => setState((prev) => (prev ? buildAscensionAltar(prev) : prev))}
             onShatterVoid={(sp, beast, heir) => setState((prev) => (prev ? shatterVoidAndAscend(prev, sp, beast, heir) : prev))}
             onTravelDomain={(d) => setState((prev) => (prev ? travelUpperDomain(prev, d) : prev))}

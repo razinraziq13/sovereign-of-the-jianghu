@@ -1,3 +1,5 @@
+import { ProvincePanel } from './ProvincePanel';
+import { FIRST_DOMAIN, type ProvinceAction } from '../engine/province';
 import { useState } from 'react';
 import {
   Cloud,
@@ -20,12 +22,17 @@ import {
   UPPER_DOMAINS,
   calcUpperCombatPower,
   getUpperRealmDef,
+  upperRealmLabel,
+  upperBreakthroughCost,
+  trueImmortalStage,
 } from '../engine/system10';
 import type { DaoLawId, GameState, UpperDomainId, UpperFactionMode } from '../engine/types';
 
 interface UpperRealmModalProps {
   state: GameState;
   onClose: () => void;
+  onProvinceAction: (action: ProvinceAction) => void;
+  onAdvanceSeason: () => void;
   onBuildAltar: () => void;
   onShatterVoid: (spouseId: string | null, spiritBeast: string, heirName: string) => void;
   onTravelDomain: (domain: UpperDomainId) => void;
@@ -42,11 +49,13 @@ interface UpperRealmModalProps {
   onChallengeKing: (kingId: string) => void;
 }
 
-type UpperTab = 'path' | 'domains' | 'mirror' | 'reunions';
+type UpperTab = 'province' | 'path' | 'domains' | 'mirror' | 'reunions';
 
 export function UpperRealmModal({
   state,
   onClose,
+  onProvinceAction,
+  onAdvanceSeason,
   onBuildAltar,
   onShatterVoid,
   onTravelDomain,
@@ -62,7 +71,7 @@ export function UpperRealmModal({
   onTriggerReunion,
   onChallengeKing,
 }: UpperRealmModalProps) {
-  const [tab, setTab] = useState<UpperTab>('path');
+  const [tab, setTab] = useState<UpperTab>('province');
   const [selectedLaw, setSelectedLaw] = useState<DaoLawId>('sword');
   const [spiritBeast, setSpiritBeast] = useState('Azure Qilin Cub');
   const [heirName, setHeirName] = useState(state.relationships.heirs[0]?.name ?? 'Lin Feng');
@@ -71,6 +80,8 @@ export function UpperRealmModal({
 
   const { upperRealm: ur, cultivator, stronghold, relationships } = state;
   const realmDef = getUpperRealmDef(ur.immortalRealm);
+  const gateOpen = cultivator.alive && cultivator.qiPath.tierIndex === 6 && cultivator.qiPath.subRealm === 10 && cultivator.qiPath.mastered;
+  const breakthroughCost = upperBreakthroughCost(ur);
   const upperCP = calcUpperCombatPower(state);
   const spouseId = relationships.spouseId;
   const spouseDef = spouseId ? COMPANIONS.find((c) => c.id === spouseId) : null;
@@ -85,12 +96,12 @@ export function UpperRealmModal({
           <div style={{ minWidth: 0 }}>
             <h2 className="section-title" style={{ flexWrap: 'wrap' }}>
               <Cloud size={17} />
-              Upper Immortal Realm <span className="font-hanzi tiny" style={{ whiteSpace: 'nowrap' }}>仙界</span>
+              {ur.unlocked ? 'Upper Immortal Realm' : 'Heavenly Gate'} <span className="font-hanzi tiny" style={{ whiteSpace: 'nowrap' }}>仙界</span>
             </h2>
             <div className="tiny">
               {ur.unlocked
-                ? `${realmDef.name} (${ur.immortalStage}) · CP ${(upperCP / 1_000_000).toFixed(2)}M · Crystals: ${formatNumber(ur.immortalCrystals)} · Faith: ${formatNumber(ur.incenseFaith)}`
-                : 'Pre-Ascension Bridge: Anchor Canglan to the Heavenly Domains before Shattering the Void.'}
+                ? `${upperRealmLabel(ur)} · CP ${(upperCP / 1_000_000).toFixed(2)}M · Crystals: ${formatNumber(ur.immortalCrystals)} · Faith: ${formatNumber(ur.incenseFaith)}`
+                : 'Reach final mastery at Immortal Ascension 10 to open the Heavenly Gate.'}
             </div>
           </div>
           <button type="button" className="icon-square-btn" onClick={onClose} aria-label="Close">
@@ -103,11 +114,11 @@ export function UpperRealmModal({
           <div className="stack" style={{ gap: 10 }}>
             <div className="ink-panel card-pad stack" style={{ gap: 8 }}>
               <strong className="font-display" style={{ fontSize: 15, color: 'var(--accent-strong)' }}>
-                1. Build the Lv.5 Ascension Altar <span className="font-hanzi tiny">飞升祭坛</span>
+                Optional preparation · Ascension Altar <span className="font-hanzi tiny">飞升祭坛</span>
               </strong>
               <div className="tiny">
                 Requires <strong>Immortal Ascension (Realm 7)</strong> (yours: Tier {cultivator.qiPath.tierIndex + 1}) and{' '}
-                <strong>{ASCENSION_ALTAR_COST.toLocaleString()} Org Vault Stones</strong> (yours: {formatNumber(stronghold.vaultStones)}).
+                <strong>{ASCENSION_ALTAR_COST.toLocaleString()} Org Vault Stones</strong> (yours: {formatNumber(stronghold.vaultStones)}). Grants three Emergency Edicts on crossing.
               </div>
               <div className="row-between">
                 <span className={`badge ${ur.altarBuilt ? 'badge-success' : ''}`}>
@@ -126,7 +137,7 @@ export function UpperRealmModal({
 
             <div className="ink-panel card-pad stack" style={{ gap: 8 }}>
               <strong className="font-display" style={{ fontSize: 15, color: 'var(--accent-strong)' }}>
-                2. Select Ascension Party & 3 Sealed Edicts
+                Choose who crosses the Heavenly Gate
               </strong>
               <div className="grid-2" style={{ gap: 8 }}>
                 <div>
@@ -150,15 +161,15 @@ export function UpperRealmModal({
               </div>
               <div className="tiny">
                 Primary Spouse: <strong>{spouseDef ? spouseDef.name : 'Ascending Solo'}</strong> · Natal Artifact:{' '}
-                <strong>{state.natalArtifact ? state.natalArtifact.id : 'None bound'}</strong> · Emergency Edicts Sealed: <strong>3</strong>
+                <strong>{state.natalArtifact ? state.natalArtifact.id : 'None bound'}</strong> · Emergency Edicts Sealed: <strong>{ur.altarBuilt ? 3 : 0}</strong>
               </div>
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={cultivator.qiPath.tierIndex < 6 || !ur.altarBuilt}
+                disabled={!gateOpen}
                 onClick={() => onShatterVoid(spouseId, spiritBeast, heirName)}
               >
-                <Zap size={14} /> Shatter the Void & Ascend
+                <Zap size={14} /> Cross the Heavenly Gate
               </button>
             </div>
           </div>
@@ -166,6 +177,7 @@ export function UpperRealmModal({
           /* POST-ASCENSION 4-TAB VIEW */
           <>
             <div className="tab-bar" style={{ margin: 0 }}>
+              <button className={`tab-btn ${tab === 'province' ? 'active' : ''}`} onClick={() => setTab('province')}>Azure Cloud</button>
               <button type="button" className={`tab-btn ${tab === 'path' ? 'active' : ''}`} onClick={() => setTab('path')}>
                 <Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
                 Immortal Path
@@ -184,17 +196,21 @@ export function UpperRealmModal({
               </button>
             </div>
 
+            {tab === 'province' && <ProvincePanel state={state} onAction={onProvinceAction}
+              onTravel={() => onTravelDomain(FIRST_DOMAIN)} onAdvanceSeason={onAdvanceSeason} />}
             {tab === 'path' && (
               <div className="stack" style={{ gap: 10, maxHeight: '56vh', overflowY: 'auto', paddingRight: 4 }}>
                 <div className="ink-panel card-pad stack" style={{ gap: 8 }}>
                   <div className="row-between">
                     <strong className="font-display" style={{ fontSize: 15, color: 'var(--accent-strong)' }}>
-                      {realmDef.name} <span className="font-hanzi tiny">{realmDef.hanzi}</span> · {ur.immortalStage}
+                      {upperRealmLabel(ur)} <span className="font-hanzi tiny">{realmDef.hanzi}</span>
                     </strong>
                     <span className="badge badge-success">
-                      Immortal Qi: {(ur.immortalQi / 1_000_000).toFixed(1)}M / {(realmDef.qiReq / 1_000_000).toFixed(0)}M
+                      Immortal Qi: {(ur.immortalQi / 1_000_000).toFixed(1)}M / {(breakthroughCost / 1_000_000).toFixed(1)}M
                     </span>
                   </div>
+                  {ur.immortalRealm === 8 && <progress className="immortal-progress"
+                    aria-label={upperRealmLabel(ur)} max={10} value={trueImmortalStage(ur)} />}
                   <div className="tiny">
                     Domain: <strong>{activeDomain.name}</strong> · Faith Income: <strong>+{formatNumber(totalFaithRate)}/szn</strong>
                     {ur.daoBoostSeasons > 0 ? ` · Dao Boost Active (${ur.daoBoostSeasons} szn)` : ''}
@@ -209,7 +225,7 @@ export function UpperRealmModal({
                     <button type="button" className="btn btn-jade" onClick={() => onCultivateUpper(selectedLaw)}>
                       <Sparkles size={13} /> Cultivate & Mine
                     </button>
-                    <button type="button" className="btn btn-primary" onClick={onUpperBreakthrough}>
+                    <button type="button" className="btn btn-primary" disabled={ur.immortalQi < breakthroughCost} onClick={onUpperBreakthrough}>
                       <Zap size={13} /> Breakthrough
                     </button>
                   </div>

@@ -782,6 +782,8 @@ export interface RivalImmortalKing {
 }
 
 export interface UpperRealmState {
+  trueImmortalStage?: number;
+  province?: import('./province').ProvinceState;
   unlocked: boolean;
   altarBuilt: boolean;
   ascendedSpouseId: string | null;
@@ -805,6 +807,7 @@ export interface UpperRealmState {
 }
 
 export interface GameState {
+  people?: Partial<Record<import('./people').PersonId, import('./people').PersonRecord>>;
   version: 3;
   cultivator: CultivatorState;
   stronghold: StrongholdState;

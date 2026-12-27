@@ -129,6 +129,8 @@ export function applyCheat(input: GameState, action: CheatAction): GameState {
     case 'unlock_upper_realm': {
       next.cultivator.qiPath.tierIndex = Math.max(next.cultivator.qiPath.tierIndex, 6);
       next.cultivator.isEternal = true;
+      next.cultivator.qiPath.subRealm = 10;
+      next.cultivator.qiPath.mastered = true;
       next.upperRealm.altarBuilt = true;
       if (!next.upperRealm.unlocked) {
         next = shatterVoidAndAscend(

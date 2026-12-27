@@ -1,3 +1,4 @@
+import { newProvince } from './province';
 import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
 import { createInitialOrgRoster } from './roster';
@@ -172,6 +173,7 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
   if (s.activeExpedition === undefined) {
     s.activeExpedition = null;
   }
+  if (s.upperRealm.unlocked && !s.upperRealm.province) s.upperRealm.province = newProvince(s);
   return s;
 }
 

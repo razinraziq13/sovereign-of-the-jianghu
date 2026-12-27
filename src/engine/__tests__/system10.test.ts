@@ -36,7 +36,7 @@ function makeAscendedState() {
     },
     1000,
   );
-  s.cultivator.qiPath.tierIndex = 6; // Realm 7: Immortal Ascension
+  s.cultivator.qiPath = { tierIndex: 6, subRealm: 10, storedQi: 2_000_000, mastered: true };
   s.stronghold.vaultStones = ASCENSION_ALTAR_COST + 5000;
   s = buildAscensionAltar(s);
   s = shatterVoidAndAscend(s, null, 'Azure Qilin Cub', 'Lin Feng');
@@ -73,7 +73,7 @@ describe('System 10: Upper Immortal Realm & Cross-Realm Dynasty', () => {
     }
     expect(s.upperRealm.immortalQi).toBeGreaterThanOrEqual(50_000_000);
     s = attemptUpperBreakthrough(s);
-    expect(s.upperRealm.immortalStage).toBe('Mid');
+    expect(s.upperRealm.trueImmortalStage).toBe(2);
 
     // Immortal Dynasty requires Tier 10+ (Golden Immortal)
     s = setUpperFactionMode(s, 'immortal_dynasty', 'Cloud Emperor Dynasty');
