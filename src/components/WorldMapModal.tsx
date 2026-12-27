@@ -1,17 +1,27 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Compass, Crown, MapPin, Newspaper, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Crown, Feather, MapPin, Navigation, Newspaper, Search, Sparkles, X } from 'lucide-react';
 import { formatNumber } from '../engine/formulas';
+import { FLYING_SWORD_COST, MOUNT_COSTS, getRegionTravelActionCost } from '../engine/system9';
 import { WORLD_REGIONS, getRegionalHegemon } from '../engine/world';
 import type { AlignmentBand, GameState, GazetteEntry, OrgArchetypeId, RegionId } from '../engine/types';
 
 interface WorldMapModalProps {
   state: GameState;
   onClose: () => void;
+  onTravel: (region: RegionId, useVoidTalisman: boolean) => void;
+  onUpgradeTravel: (kind: 'mount' | 'flying_sword') => void;
+  onResolveEncounter: (choice: 'primary' | 'secondary' | 'tertiary') => void;
 }
 
 const PAGE_SIZE = 16;
 
-export function WorldMapModal({ state, onClose }: WorldMapModalProps) {
+export function WorldMapModal({
+  state,
+  onClose,
+  onTravel,
+  onUpgradeTravel,
+  onResolveEncounter,
+}: WorldMapModalProps) {
   const [tab, setTab] = useState<'map' | 'gazette'>('map');
   const [selectedRegion, setSelectedRegion] = useState<RegionId>('central');
   const [search, setSearch] = useState('');
@@ -26,6 +36,23 @@ export function WorldMapModal({ state, onClose }: WorldMapModalProps) {
   const regionDef = WORLD_REGIONS.find((r) => r.id === selectedRegion)!;
   const hegemon = getRegionalHegemon(state.worldOrgs, selectedRegion);
   const activeTotal = state.worldOrgs.filter((o) => o.active).length;
+  const currentRegionDef = WORLD_REGIONS.find((r) => r.id === state.travel.currentRegion);
+  const travelCost = getRegionTravelActionCost(
+    state.travel.currentRegion,
+    selectedRegion,
+    state.travel,
+    state.cultivator.qiPath.tierIndex,
+    false,
+  );
+  const nextMountTier =
+    state.travel.mountTier === 'None'
+      ? 'Mortal'
+      : state.travel.mountTier === 'Mortal'
+        ? 'Earth'
+        : state.travel.mountTier === 'Earth'
+          ? 'Heaven'
+          : null;
+  const activeEncounter = state.travel.activeEncounter;
 
   const regionalOrgs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,6 +109,107 @@ export function WorldMapModal({ state, onClose }: WorldMapModalProps) {
 
         {tab === 'map' && (
           <div className="stack" style={{ gap: 10 }}>
+            {/* Current Travel Status & Upgrades */}
+            <div className="ink-panel card-pad row-between" style={{ padding: '8px 12px', gap: 8 }}>
+              <div className="row" style={{ gap: 6 }}>
+                <span className="badge badge-success">
+                  <Navigation size={11} /> Here: {currentRegionDef?.name.split(' ')[0]}
+                </span>
+                <span className="badge">Mount: {state.travel.mountTier}</span>
+                <span className="badge">
+                  <Feather size={11} /> Sword: {state.travel.hasFlyingSword ? 'Ready (Instant)' : 'Locked'}
+                </span>
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                {nextMountTier && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ fontSize: 11, padding: '4px 8px' }}
+                    disabled={state.cultivator.spiritStones < MOUNT_COSTS[nextMountTier]}
+                    onClick={() => onUpgradeTravel('mount')}
+                  >
+                    Mount: {nextMountTier} ({MOUNT_COSTS[nextMountTier]})
+                  </button>
+                )}
+                {!state.travel.hasFlyingSword && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ fontSize: 11, padding: '4px 8px' }}
+                    disabled={state.cultivator.qiPath.tierIndex < 2 || state.cultivator.spiritStones < FLYING_SWORD_COST}
+                    onClick={() => onUpgradeTravel('flying_sword')}
+                  >
+                    Flying Sword ({FLYING_SWORD_COST})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Road Encounter Resolution Panel */}
+            {activeEncounter && (
+              <div
+                className="ink-panel card-pad stack"
+                style={{
+                  gap: 6,
+                  padding: 12,
+                  borderColor: 'var(--border-bright)',
+                  background: 'rgba(32, 62, 52, 0.72)',
+                }}
+              >
+                <div className="row-between">
+                  <strong style={{ fontSize: 13, color: 'var(--accent-strong)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <Sparkles size={14} /> Road Encounter: {activeEncounter.title}
+                  </strong>
+                  <span className="badge">{activeEncounter.region}</span>
+                </div>
+                <div className="tiny" style={{ color: 'var(--text-main)' }}>{activeEncounter.description}</div>
+                <div className="row" style={{ gap: 6 }}>
+                  {activeEncounter.kind === 'hidden_cave' && (
+                    <button type="button" className="btn btn-primary" onClick={() => onResolveEncounter('primary')}>
+                      Explore Cave & Claim Loot
+                    </button>
+                  )}
+                  {activeEncounter.kind === 'wounded_elder' && (
+                    <>
+                      <button type="button" className="btn btn-primary" onClick={() => onResolveEncounter('primary')}>
+                        Heal with Pill (+Karma, Favor)
+                      </button>
+                      <button type="button" className="btn btn-danger" onClick={() => onResolveEncounter('secondary')}>
+                        Finish Off & Loot (+420 Stones)
+                      </button>
+                    </>
+                  )}
+                  {activeEncounter.kind === 'bandit_ambush' && (
+                    <>
+                      <button type="button" className="btn btn-primary" onClick={() => onResolveEncounter('primary')}>
+                        Fight Raiders (Disciples Assist)
+                      </button>
+                      <button type="button" className="btn" onClick={() => onResolveEncounter('secondary')}>
+                        Pay Toll (80 Stones)
+                      </button>
+                      <button type="button" className="btn btn-jade" onClick={() => onResolveEncounter('tertiary')}>
+                        Intimidate (Renown)
+                      </button>
+                    </>
+                  )}
+                  {activeEncounter.kind === 'wandering_master' && (
+                    <>
+                      <button type="button" className="btn btn-primary" onClick={() => onResolveEncounter('primary')}>
+                        Spar Sword Saint (+Skill/Qi)
+                      </button>
+                      <button type="button" className="btn" onClick={() => onResolveEncounter('secondary')}>
+                        Buy Relic ({activeEncounter.relicPrice} Stones)
+                      </button>
+                      <button type="button" className="btn btn-jade" onClick={() => onResolveEncounter('tertiary')}>
+                        Recruit {activeEncounter.prodigyName}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Interactive 5-Region Painted Map Stage */}
             <div
               className="world-map-stage"
@@ -134,8 +262,37 @@ export function WorldMapModal({ state, onClose }: WorldMapModalProps) {
                   </span>
                 )}
               </div>
-              <div className="tiny">
-                Elements: <strong>{regionDef.dominantElements.join(' / ')}</strong> · Secret Realms: <strong>{regionDef.secretRealms.join(', ')}</strong>
+              <div className="row-between">
+                <div className="tiny">
+                  Elements: <strong>{regionDef.dominantElements.join(' / ')}</strong> · Secret Realms: <strong>{regionDef.secretRealms.join(', ')}</strong>
+                </div>
+                {state.travel.currentRegion !== selectedRegion ? (
+                  <div className="row" style={{ gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ fontSize: 11, padding: '4px 10px' }}
+                      disabled={travelCost > state.calendar.actionsRemaining || !state.cultivator.alive}
+                      onClick={() => onTravel(selectedRegion, false)}
+                    >
+                      <Navigation size={12} />
+                      Travel Here ({travelCost === 0 ? 'Instant' : `${travelCost} Act`})
+                    </button>
+                    {travelCost > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-jade"
+                        style={{ fontSize: 11, padding: '4px 10px' }}
+                        disabled={!state.cultivator.alive}
+                        onClick={() => onTravel(selectedRegion, true)}
+                      >
+                        Void-Step (Instant)
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <span className="badge badge-success">Current Region</span>
+                )}
               </div>
             </div>
 

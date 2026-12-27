@@ -301,7 +301,9 @@ export interface HistoryEntry {
     | 'rival'
     | 'war'
     | 'tournament'
-    | 'legacy';
+    | 'legacy'
+    | 'imperial'
+    | 'travel';
   summary: string;
   faction?: string;
 }
@@ -562,7 +564,7 @@ export interface GazetteEntry {
   year: number;
   season: Season;
   region: RegionId;
-  kind: 'war' | 'diplomacy' | 'upgrade' | 'succession' | 'founded';
+  kind: 'war' | 'diplomacy' | 'upgrade' | 'succession' | 'founded' | 'imperial';
   headline: string;
 }
 
@@ -640,6 +642,96 @@ export interface OrgRosterState {
   lastPeakChampion: string | null;
 }
 
+export interface PersonalDisciple {
+  npcId: string;
+  name: string;
+  gender: Gender;
+  portraitPath: string;
+  age: number;
+  rootTier: RootTierId;
+  personality: NpcPersonality;
+  affinity: number;
+  loyalty: number;
+  ambition: number;
+  combatPower: number;
+  qiProgress: number;
+  comprehension: number;
+  isHeadDisciple: boolean;
+  inheritedArts: string[];
+  inheritedArtifactId: string | null;
+  source: 'trials' | 'tavern' | 'road';
+  isNemesis: boolean;
+  defectedYear: number | null;
+  nemesisReturnYear: number | null;
+  nemesisReturned: boolean;
+  nemesisDefeated: boolean;
+  artCountAtDefection: number;
+  nemesisOrgName: string | null;
+}
+
+export type ImperialTitleId =
+  | 'none'
+  | 'royal_alchemist'
+  | 'grand_protector'
+  | 'dynastic_advisor'
+  | 'outlaw_overlord';
+
+export interface ImperialRaidState {
+  tier: number;
+  enemyCP: number;
+  note: string;
+}
+
+export interface ImperialCourtState {
+  standing: number; // -100..+100
+  activeTitle: ImperialTitleId;
+  bountyStones: number;
+  yearlyQuotaMet: boolean;
+  threatsSuppressed: number;
+  courtOverthrown: boolean;
+  outlawedOrgIds: string[];
+  pendingRaid: ImperialRaidState | null;
+}
+
+export type MountTier = 'None' | 'Mortal' | 'Earth' | 'Heaven';
+
+export type RoadEncounterKind =
+  | 'hidden_cave'
+  | 'wounded_elder'
+  | 'bandit_ambush'
+  | 'wandering_master';
+
+export interface RoadEncounterState {
+  id: string;
+  kind: RoadEncounterKind;
+  region: RegionId;
+  title: string;
+  description: string;
+  enemyCP: number;
+  relicPrice: number;
+  prodigyName: string;
+}
+
+export interface TavernProdigy {
+  id: string;
+  name: string;
+  gender: Gender;
+  portraitPath: string;
+  age: number;
+  rootTier: RootTierId;
+  personality: NpcPersonality;
+  affinity: number;
+  talentScore: number;
+}
+
+export interface TravelState {
+  currentRegion: RegionId;
+  mountTier: MountTier;
+  hasFlyingSword: boolean;
+  activeEncounter: RoadEncounterState | null;
+  tavernProdigy: TavernProdigy | null;
+}
+
 export interface GameState {
   version: 3;
   cultivator: CultivatorState;
@@ -651,6 +743,9 @@ export interface GameState {
   worldOrgs: WorldOrg[];
   gazette: GazetteEntry[];
   orgRoster: OrgRosterState;
+  disciples: PersonalDisciple[];
+  imperialCourt: ImperialCourtState;
+  travel: TravelState;
   spies: SpyRecord[];
   activeWar: ActiveWarState | null;
   tournament: TournamentState | null;

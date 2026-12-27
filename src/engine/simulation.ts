@@ -36,6 +36,14 @@ import { getStarterSatchel } from './catalog';
 import { resolvePendingCompanionBreakthroughs } from './crafting';
 import { createInitialOrgRoster, refreshSeasonalRoster } from './roster';
 import { buildDefaultRivals } from './storage';
+import {
+  createInitialImperialCourt,
+  createInitialTravelState,
+  createTavernProdigy,
+  grantDisciplePassiveGain,
+  tickDisciplesSeason,
+  tickImperialCourtSeason,
+} from './system9';
 import { generateInitialWorldOrgs, tickWorldOrganizations } from './world';
 import type {
   AuctionLot,
@@ -218,6 +226,9 @@ export function createInitialGameState(
     worldOrgs: generateInitialWorldOrgs(),
     gazette: [],
     orgRoster: createInitialOrgRoster(),
+    disciples: [],
+    imperialCourt: createInitialImperialCourt(),
+    travel: createInitialTravelState(1),
     spies: [],
     activeWar: null,
     tournament: null,
@@ -455,6 +466,7 @@ export function performAction(input: GameState, action: SeasonalActionKind): Gam
   if (action === 'meditate') {
     const gain = next.calendar.seasonQiRate * ACTION_TRAINING_SECONDS;
     next.cultivator.qiReserve += gain;
+    grantDisciplePassiveGain(next, gain, 0);
     next.lastEventMessage = `Meditated deeply for +${Math.round(gain)} Qi reserve.`;
   } else if (action === 'body_drill') {
     const gain = next.calendar.seasonQiRate * ACTION_TRAINING_SECONDS;
@@ -483,6 +495,7 @@ export function performAction(input: GameState, action: SeasonalActionKind): Gam
     }
     const delta = Math.round(35 * rootBonus * libBonus * traitBonus);
     target.progress += delta;
+    grantDisciplePassiveGain(next, 0, delta);
     const def = getManualDef(target.id);
     if (target.progress >= 100) {
       target.progress = 0;
@@ -637,12 +650,16 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
     appendHistory(next, 'family', msg);
   }
 
-  // Autonomous AI tick for all 200 world organizations + Jianghu Gazette
+  const closingWinter = next.calendar.seasonIndex === 3;
+
+  // Autonomous AI tick for all 200 world organizations + Jianghu Gazette + System 9
   tickWorldOrganizations(next);
   refreshSeasonalRoster(next);
+  tickDisciplesSeason(next, closingWinter);
+  tickImperialCourtSeason(next, closingWinter);
+  next.travel.tavernProdigy = createTavernProdigy(next.calendar.year * 10 + next.calendar.seasonIndex + 1);
 
   // Advance calendar
-  const closingWinter = next.calendar.seasonIndex === 3;
   if (closingWinter) {
     next.calendar.seasonIndex = 0;
     next.calendar.year += 1;
@@ -1472,14 +1489,17 @@ export function resolveWarPhase1(input: GameState, formation: FormationKind): Ga
     resultNote = 'Formation countered by enemy (-15%)';
   }
 
+  const guardAuxMult = next.imperialCourt?.activeTitle === 'grand_protector' ? 1.25 : 1.0;
   const ourStrength =
-    (calcCombatRating(next) * 0.8 + next.stronghold.rank * 60 + next.stronghold.halls.mountain_array * 90) * mult;
+    (calcCombatRating(next) * 0.8 + next.stronghold.rank * 60 + next.stronghold.halls.mountain_array * 90) *
+    mult *
+    guardAuxMult;
   const enemyDefenseFactor = (rival.arrayDisabled ? 0.65 : 1.0) * (rival.discordSeasons > 0 ? 0.85 : 1.0);
   const enemyStrength = rival.power * enemyDefenseFactor;
 
   nextWar.phase1Score = Math.round(ourStrength - enemyStrength);
   nextWar.summaryLog.push(
-    `Phase 1 (${formation.replace('_', ' ')} vs ${nextWar.enemyFormation.replace('_', ' ')}): ${resultNote}${rival.arrayDisabled ? ' · Enemy Array DISABLED!' : ''}.`,
+    `Phase 1 (${formation.replace('_', ' ')} vs ${nextWar.enemyFormation.replace('_', ' ')}): ${resultNote}${guardAuxMult > 1 ? ' · Imperial Guard Auxiliaries (+25%)' : ''}${rival.arrayDisabled ? ' · Enemy Array DISABLED!' : ''}.`,
   );
   nextWar.phase = 2;
   return next;

@@ -209,12 +209,19 @@ export function calcSeasonalIncome(state: GameState): number {
     income += state.stronghold.halls.alchemy_hall * 20;
     income += state.stronghold.halls.treasury_vault * 35;
   }
+  const taxImmune =
+    state.imperialCourt?.activeTitle === 'royal_alchemist' ||
+    state.imperialCourt?.activeTitle === 'outlaw_overlord' ||
+    state.imperialCourt?.courtOverthrown === true;
   for (const owned of state.businesses ?? []) {
     const def = getBusinessDef(owned.businessId);
     if (!def) continue;
     const operating = owned.hasManager || owned.administeredThisSeason;
-    const costs = def.upkeep + (owned.hasManager ? def.managerWage : 0);
+    const costs = (taxImmune ? 0 : def.upkeep) + (owned.hasManager ? def.managerWage : 0);
     income += (operating ? def.baseProfit * owned.level : 0) - costs;
+  }
+  if (state.imperialCourt?.activeTitle === 'outlaw_overlord') {
+    income += 300;
   }
   for (const rv of state.rivals ?? []) {
     if (rv.tradePact) income += 25;

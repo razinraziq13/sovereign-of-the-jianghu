@@ -9,6 +9,7 @@ import { CityHubScreen } from './components/CityHubScreen';
 import { CreationScreen } from './components/CreationScreen';
 import { FamilyModal } from './components/FamilyModal';
 import { HistoryModal } from './components/HistoryModal';
+import { ImperialCourtModal } from './components/ImperialCourtModal';
 import { InventoryModal } from './components/InventoryModal';
 import { LegacyModal } from './components/LegacyModal';
 import { OrgRosterModal } from './components/OrgRosterModal';
@@ -80,6 +81,24 @@ import {
   runInternalPeakTournament,
   voteCouncilMotion,
 } from './engine/roster';
+import {
+  claimImperialTitle,
+  continueAsHeadDisciple,
+  courtTavernProdigy,
+  declareImperialOutlaw,
+  designateHeadDisciple,
+  duelNemesis,
+  giftDisciplePill,
+  overthrowImperialCourt,
+  passDaoToDisciple,
+  payImperialTribute,
+  recruitDirectDisciple,
+  resolveDragonGuardRaid,
+  resolveRoadEncounter,
+  suppressImperialThreat,
+  travelToRegion,
+  upgradeTravelGear,
+} from './engine/system9';
 import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './engine/storage';
 import type { CharacterCreationConfig, CraftStation, GameState, ScreenId } from './engine/types';
 
@@ -102,6 +121,7 @@ export default function App() {
   const [showLegacy, setShowLegacy] = useState(false);
   const [showWorldMap, setShowWorldMap] = useState(false);
   const [showRoster, setShowRoster] = useState(false);
+  const [showImperial, setShowImperial] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
   const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
@@ -272,6 +292,7 @@ export default function App() {
             onOpenFamily={() => setShowFamily(true)}
             onOpenTournament={() => setShowTournament(true)}
             onOpenWorldMap={() => setShowWorldMap(true)}
+            onOpenImperial={() => setShowImperial(true)}
           />
         )}
 
@@ -415,12 +436,32 @@ export default function App() {
             state={state}
             onClose={() => setShowLegacy(false)}
             onContinueAsHeir={(id) => setState((prev) => (prev ? continueAsHeir(prev, id, Date.now()) : prev))}
+            onContinueAsHeadDisciple={(id) => setState((prev) => (prev ? continueAsHeadDisciple(prev, id, Date.now()) : prev))}
             onReincarnate={(cfg, clue) => setState((prev) => (prev ? reincarnateSameWorld(prev, cfg, clue, Date.now()) : prev))}
           />
         )}
 
         {showWorldMap && (
-          <WorldMapModal state={state} onClose={() => setShowWorldMap(false)} />
+          <WorldMapModal
+            state={state}
+            onClose={() => setShowWorldMap(false)}
+            onTravel={(region, voidStep) => setState((prev) => (prev ? travelToRegion(prev, region, voidStep) : prev))}
+            onUpgradeTravel={(kind) => setState((prev) => (prev ? upgradeTravelGear(prev, kind) : prev))}
+            onResolveEncounter={(choice) => setState((prev) => (prev ? resolveRoadEncounter(prev, choice) : prev))}
+          />
+        )}
+
+        {showImperial && (
+          <ImperialCourtModal
+            state={state}
+            onClose={() => setShowImperial(false)}
+            onPayTribute={() => setState((prev) => (prev ? payImperialTribute(prev) : prev))}
+            onSuppressThreat={() => setState((prev) => (prev ? suppressImperialThreat(prev) : prev))}
+            onClaimTitle={(title) => setState((prev) => (prev ? claimImperialTitle(prev, title) : prev))}
+            onDeclareOutlaw={(orgId) => setState((prev) => (prev ? declareImperialOutlaw(prev, orgId) : prev))}
+            onResolveRaid={(mode) => setState((prev) => (prev ? resolveDragonGuardRaid(prev, mode) : prev))}
+            onOverthrowCourt={() => setState((prev) => (prev ? overthrowImperialCourt(prev) : prev))}
+          />
         )}
 
         {showRoster && (
@@ -433,6 +474,12 @@ export default function App() {
             onDecideApplicant={(id, dec) => setState((prev) => (prev ? decideTrialApplicant(prev, id, dec) : prev))}
             onRunPeakTournament={() => setState((prev) => (prev ? runInternalPeakTournament(prev) : prev))}
             onDungeonAction={(id, act) => setState((prev) => (prev ? resolveDungeonCaptive(prev, id, act) : prev))}
+            onRecruitDisciple={(source, cid) => setState((prev) => (prev ? recruitDirectDisciple(prev, source, cid) : prev))}
+            onCourtTavern={() => setState((prev) => (prev ? courtTavernProdigy(prev) : prev))}
+            onDesignateHead={(id) => setState((prev) => (prev ? designateHeadDisciple(prev, id) : prev))}
+            onPassDao={(id, kind) => setState((prev) => (prev ? passDaoToDisciple(prev, id, kind) : prev))}
+            onGiftDisciplePill={(id) => setState((prev) => (prev ? giftDisciplePill(prev, id) : prev))}
+            onDuelNemesis={(id) => setState((prev) => (prev ? duelNemesis(prev, id) : prev))}
           />
         )}
 

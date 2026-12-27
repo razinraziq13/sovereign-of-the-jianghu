@@ -1,6 +1,7 @@
 import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
 import { createInitialOrgRoster } from './roster';
+import { createInitialImperialCourt, createInitialTravelState } from './system9';
 import { generateInitialWorldOrgs } from './world';
 import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
@@ -102,6 +103,15 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
   }
   if (!s.orgRoster || !Array.isArray(s.orgRoster.coreNpcs)) {
     s.orgRoster = createInitialOrgRoster();
+  }
+  if (!Array.isArray(s.disciples)) {
+    s.disciples = [];
+  }
+  if (!s.imperialCourt || typeof s.imperialCourt.standing !== 'number') {
+    s.imperialCourt = createInitialImperialCourt();
+  }
+  if (!s.travel || !s.travel.currentRegion) {
+    s.travel = createInitialTravelState(s.calendar.year + s.calendar.seasonIndex);
   }
   if (!Array.isArray(s.spies)) s.spies = [];
   if (s.activeWar === undefined) s.activeWar = null;
