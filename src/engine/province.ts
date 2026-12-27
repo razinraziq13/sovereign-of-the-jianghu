@@ -17,7 +17,7 @@ export function newProvince(state: GameState): ProvinceState {
 }
 
 export function provinceAction(state: GameState, action: ProvinceAction): GameState {
-  if (!state.upperRealm.unlocked || !state.cultivator.alive || state.upperRealm.domain !== FIRST_DOMAIN) return state;
+  if (!state.upperRealm.unlocked || !state.cultivator.alive || state.upperRealm.domain !== FIRST_DOMAIN || state.upperRealm.crossings?.voyage) return state;
   const current = state.upperRealm.province ?? newProvince(state);
   const now = seasonNumber(state);
   const guest = current.residence === 'guest';
