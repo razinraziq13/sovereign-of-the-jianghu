@@ -1,5 +1,6 @@
 import { PeopleModal } from './components/PeopleModal';
 import { interactWithPerson, type PersonId } from './engine/people';
+import { applyCrossingAction } from './engine/crossings';
 import { provinceAction } from './engine/province';
 import { useDialogFocus } from './components/useDialogFocus';
 import { useEffect, useState } from 'react';
@@ -513,6 +514,7 @@ export default function App() {
           <UpperRealmModal
             state={state}
             onClose={() => setShowUpperRealm(false)}
+            onCrossingAction={(action) => setState(prev => prev ? applyCrossingAction(prev, action) : prev)}
             onProvinceAction={(action) => setState(prev => prev ? provinceAction(prev, action) : prev)}
             onResolveDilemma={(choice) => setState(prev => prev ? resolveDilemma(prev, choice) : prev)}
             onAdvanceSeason={(season) => setState(prev => prev ? advanceUpperSeason(prev, season) : prev)}

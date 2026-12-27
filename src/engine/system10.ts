@@ -1,3 +1,4 @@
+import { crossingsState, isCrossingPort, NINE_STARS } from './crossings';
 import { closePersonalRelationships } from './people';
 import { FIRST_DOMAIN, newProvince } from './province';
 import { SEASONS } from './data';
@@ -410,10 +411,15 @@ export function shatterVoidAndAscend(
 // ==================== UPPER REALM PATH & ECONOMY ====================
 
 export function travelUpperDomain(input: GameState, domain: UpperDomainId): GameState {
-  if (!input.upperRealm.unlocked) return input;
+  const crossings = crossingsState(input);
+  const current = input.upperRealm.domain;
+  if (!input.upperRealm.unlocked || !input.cultivator.alive || crossings.voyage || current === domain) return input;
+  const destination = UPPER_DOMAINS.find((entry) => entry.id === domain);
+  if (!destination || (isCrossingPort(domain) && domain !== crossings.port)) return input;
   const next = structuredClone(input);
+  next.upperRealm.crossings ??= crossings;
   next.upperRealm.domain = domain;
-  const name = UPPER_DOMAINS.find((d) => d.id === domain)?.name ?? domain;
+  const name = destination.name;
   next.lastEventMessage = `Arrived at ${name}.`;
   return next;
 }
@@ -426,8 +432,8 @@ export function cultivateUpperRealm(input: GameState, lawId: DaoLawId): GameStat
   const def = getUpperRealmDef(ur.immortalRealm);
   const backlashMult = ur.backlashYears > 0 ? 0.9 : 1.0;
   const timeBonus = 1 + ur.daoLaws.time * 0.12;
-  const domainQiMult = ur.domain === 'chaos_void_demon_abyss' ? 1.35 : ur.domain === 'nine_stars_immortal_continent' ? 1.2 : 1.0;
-  const sanctuaryBonus = ur.domain === FIRST_DOMAIN && ur.province?.residence === 'sanctuary' ? 1.2 : 1;
+  const domainQiMult = ur.crossings?.voyage ? 1 : ur.domain === 'chaos_void_demon_abyss' ? 1.35 : ur.domain === NINE_STARS ? 1.2 : 1.0;
+  const sanctuaryBonus = !ur.crossings?.voyage && ur.domain === FIRST_DOMAIN && ur.province?.residence === 'sanctuary' ? 1.2 : 1;
   const qiGain = Math.round(def.qiReq * 0.28 * timeBonus * domainQiMult * backlashMult * sanctuaryBonus);
   ur.immortalQi += qiGain;
 
@@ -444,7 +450,8 @@ export function cultivateUpperRealm(input: GameState, lawId: DaoLawId): GameStat
 }
 
 export function mineImmortalCrystals(input: GameState): GameState {
-  if (!input.upperRealm.unlocked || !input.cultivator.alive || input.calendar.actionsRemaining <= 0) return input;
+  if (!input.upperRealm.unlocked || !input.cultivator.alive || input.upperRealm.crossings?.voyage ||
+      input.calendar.actionsRemaining <= 0) return input;
   const next = structuredClone(input);
   const ur = next.upperRealm;
   next.calendar.actionsRemaining -= 1;
