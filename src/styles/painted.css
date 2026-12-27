@@ -39,7 +39,7 @@
 .title-scene button:focus-visible { outline:3px solid #9e281b; outline-offset:4px }
 body:has(.modal-overlay) { overflow:hidden }
 .modal-box { overscroll-behavior:contain; scrollbar-color:var(--border-accent) transparent; max-height:90dvh }
-.modal-box > .row-between:first-child { position:sticky; top:-20px; padding:14px 0; margin-top:-14px; background:var(--panel-bg-strong); z-index:2 }
+.modal-box > .row-between:first-child { position:sticky; top:0; padding:0 0 10px; margin-top:0; background:var(--panel-bg-strong); z-index:2; border-bottom:1px solid var(--border-subtle) }
 button.list-row { color:var(--text-main); cursor:pointer }
 button.list-row:hover { border-color:var(--border-bright) }
 .icon-square-btn { min-width:36px; min-height:36px }
@@ -94,7 +94,7 @@ button.list-row:hover { border-color:var(--border-bright) }
  .map-pin-plate { white-space:normal; padding:7px; min-height:46px }
  .stronghold-map-area { min-width:0 }
  .modal-box { padding:14px }
- .modal-box > .row-between:first-child { top:-14px }
+ .modal-box > .row-between:first-child { top:0; background:var(--bg-deep) }
 }
 @media(max-width:600px){
  .opening .panorama-backdrop { background-position:82% center }
@@ -106,13 +106,13 @@ button.list-row:hover { border-color:var(--border-bright) }
  .title-copy:has(.guide) { width:90vw }
  .title-copy:has(.guide) h1,.title-copy:has(.guide) .title-rule { display:none }
  .guide { margin-top:24px }
- .topbar-right > .row:last-child { position:static; grid-column:1/-1; justify-content:flex-end; gap:5px }
- .topbar-center-plaque { grid-column:1; grid-row:2; font-size:13px; justify-self:start; border:none; padding:0; background:none; box-shadow:none }
- .topbar-left { grid-column:1/-1; padding-right:0 }
- .topbar-right { display:contents }
- .ornate-topbar { grid-template-columns:1fr auto auto auto auto; column-gap:5px }
+ .ornate-topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 8px; padding:max(6px,env(safe-area-inset-top)) 10px 6px }
+ .topbar-left { flex:1 1 auto; min-width:0; padding-right:0 }
+ .topbar-center-plaque { flex:0 0 auto; font-size:12.5px; border:none; padding:3px 8px; background:rgba(12,28,24,0.72); border-radius:12px; box-shadow:none; order:0 }
+ .topbar-right { display:flex; flex:1 0 100%; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 8px }
+ .topbar-right > .row:last-child { flex:1 0 100%; position:static; justify-content:space-between; gap:4px }
  .topbar-center-plaque .font-hanzi { display:none }
- .topbar-right > .hud-resource:first-child { grid-column:2; white-space:nowrap }
+ .topbar-right > .hud-resource:first-child { white-space:nowrap }
  .ornate-nav-btn { min-width:0 }
  .qi-ticker { text-align:center; white-space:normal }
 }
@@ -120,10 +120,10 @@ button.list-row:hover { border-color:var(--border-bright) }
  *,*::before,*::after { transition:none!important; animation:none!important }
 }
 .realm-medallion {
- background:linear-gradient(180deg,#102825a6,#102825ed 67%,#0a1819),url('/assets/panoramas/stronghold_righteous.jpg') center/cover;
+ background:linear-gradient(180deg,#102825a6,#102825ed 67%,#0a1819);
  box-shadow:0 10px 22px #10251c66, inset 0 0 24px #091616;
 }
-html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012a6,#230c10f5 70%),url('/assets/panoramas/stronghold_demonic.jpg') center/cover }
+html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012a6,#230c10f5 70%) }
 .medallion-art { margin-top:12px; margin-bottom:-5px }
 .medallion-sublabel { font:600 15px/1.1 Georgia,serif; max-width:138px }
 .medallion-ring-svg { z-index:2 }
@@ -148,18 +148,14 @@ html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012
  .creation-controls .btn { padding:10px }
 }
 @media(max-width:600px){
- .ornate-topbar { grid-template-columns:minmax(0,1fr) auto auto auto auto; row-gap:5px }
- .topbar-center-plaque { font:600 13px Georgia,serif; letter-spacing:0 }
- .topbar-right > .hud-resource:first-child { grid-row:2; grid-column:2 }
+ .topbar-center-plaque { font:600 12.5px Georgia,serif; letter-spacing:0 }
  .action-pips { position:static }
  .hud-lifespan-bar { display:none }
- .topbar-right > .row:last-child { grid-column:1/-1; justify-content:space-between }
  .topbar-right .icon-square-btn { min-height:33px }
  .topbar-left { min-height:44px }
  .ornate-bottombar { background:var(--bg-deep) }
 }
 @media(max-width:365px){
- .topbar-right > .hud-resource:first-child { grid-column:1; grid-row:3 }
  .topbar-left .tiny { font-size:10px }
  .topbar-left { gap:5px; padding-right:0 }
 }

@@ -85,6 +85,9 @@ body,
   color: var(--text-main);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 button,
@@ -93,6 +96,7 @@ select,
 textarea {
   font-family: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
 .font-display {
@@ -305,6 +309,7 @@ textarea {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* ===================== ORNATE TOP BAR ===================== */
@@ -451,7 +456,7 @@ html[data-theme='demonic'] .topbar-center-plaque {
 /* Floating compact notification toast — anchored safely above bottom nav so top bar never clips it */
 .scenic-toast {
   position: fixed;
-  bottom: 78px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 38;
@@ -474,6 +479,7 @@ html[data-theme='demonic'] .topbar-center-plaque {
   position: relative;
   width: 100%;
   min-height: calc(100vh - 134px);
+  min-height: calc(100dvh - 134px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -808,6 +814,7 @@ html[data-theme='demonic'] .realm-medallion {
   position: relative;
   width: 100%;
   min-height: calc(100vh - 134px);
+  min-height: calc(100dvh - 134px);
   padding: 12px 18px 86px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 252px;
@@ -1088,19 +1095,30 @@ html[data-theme='demonic'] .scroll-roller {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(6, 12, 11, 0.72);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: rgba(6, 12, 11, 0.78);
+  -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
-  z-index: 60;
+  z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  overflow: hidden;
 }
 
 .modal-box {
   width: min(600px, 100%);
-  max-height: 88vh;
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 20px;
 }
 
@@ -1257,6 +1275,40 @@ html[data-theme='demonic'] .scroll-roller {
 
 /* Responsive mobile adaptation (keep scenic floating pins on tablet/desktop >= 761px) */
 @media (max-width: 760px) {
+  .ink-panel,
+  .ink-panel-strong,
+  .qi-ticker,
+  .modal-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ink-panel {
+    background: rgba(16, 32, 28, 0.96);
+  }
+
+  .ink-panel-strong {
+    background: rgba(12, 24, 21, 0.98);
+  }
+
+  .modal-overlay {
+    background: rgba(5, 11, 10, 0.88);
+  }
+
+  .text-input,
+  .select-input,
+  .textarea-input {
+    font-size: 16px !important;
+  }
+
+  .ornate-bottombar {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100%;
+    transform: none;
+  }
+
   .world-map-stage {
     height: auto;
     padding: 10px;
