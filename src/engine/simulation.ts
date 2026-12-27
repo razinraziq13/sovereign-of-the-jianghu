@@ -45,6 +45,7 @@ import {
   tickImperialCourtSeason,
 } from './system9';
 import { closePersonalRelationships, seasonNumber, settlePromises } from './people';
+import { settleCampaign } from './campaign';
 import { settleCrossing } from './crossings';
 import { settleProvince } from './province';
 import { createInitialUpperRealm, handDownAscendedLife, tickUpperRealmSeason } from './system10';
@@ -713,6 +714,7 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   settlePromises(next);
   settleProvince(next);
   const arrival = settleCrossing(next);
+  const crisis = settleCampaign(next);
 
   // Reset seasonal allowances and lock new Qi rate
   next.calendar.actionsRemaining = next.calendar.maxActions;
@@ -722,7 +724,7 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   next.calendar.activeDilemmaId = pickNextDilemma(next);
   next.calendar.dilemmaResolvedChoice = null;
   next.auction = generateSeasonalAuction(next.calendar.year, next.calendar.seasonIndex);
-  next.lastEventMessage = arrival ?? `Entered Year ${next.calendar.year}, ${SEASONS[next.calendar.seasonIndex]}. Settled ${income >= 0 ? '+' : ''}${income} Spirit Stones.`;
+  next.lastEventMessage = crisis ?? arrival ?? `Entered Year ${next.calendar.year}, ${SEASONS[next.calendar.seasonIndex]}. Settled ${income >= 0 ? '+' : ''}${income} Spirit Stones.`;
   return next;
 }
 

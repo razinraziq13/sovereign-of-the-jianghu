@@ -56,7 +56,7 @@ describe('People and the Heavenly Gate', () => {
       expect(upperRealmLabel(state.upperRealm)).toBe(`True Immortal ${stage}`);
     }
     state = attemptUpperBreakthrough(state);
-    expect(upperRealmLabel(state.upperRealm)).toBe('Heaven Immortal · Early');
+    expect(upperRealmLabel(state.upperRealm)).toBe('Heaven Immortal 1');
   });
 
   it('rehydrates an existing ascended save at the corresponding numbered stage', () => {

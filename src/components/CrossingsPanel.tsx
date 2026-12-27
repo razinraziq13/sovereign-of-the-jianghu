@@ -63,7 +63,7 @@ export function CrossingsPanel({ state, tab, onTab, onAction }: {
     {tab === 'routes' && <>
       <div className="crossings-status" aria-label="Skyship network">
         <strong>Departures from {PORT_NAMES[port]}</strong>
-        <span>Nine Stars connects Azure Cloud, the Heavenly Court, and the Chaos Void. The Court also runs a direct convoy to the Void.</span>
+        <span>Nine Stars connects Azure Cloud to the Court, the Void, and the Broken Sky Sea. Reach the Borderlands from the Court or Driftwood Harbor.</span>
       </div>
       <div className="crossings-grid">
         {(Object.keys(ROUTES) as (keyof typeof ROUTES)[]).map(route => {

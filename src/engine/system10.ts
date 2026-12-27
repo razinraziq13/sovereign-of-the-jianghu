@@ -1,4 +1,5 @@
-import { NINE_STARS } from './crossings';
+import { trialBlocker } from './campaign';
+import { BROKEN_SEA, REALM_BORDERLANDS, NINE_STARS } from './crossings';
 import { closePersonalRelationships } from './people';
 import { FIRST_DOMAIN, newProvince } from './province';
 import { SEASONS } from './data';
@@ -14,7 +15,6 @@ import type {
   RivalImmortalKing,
   UpperDomainId,
   UpperFactionMode,
-  UpperRealmStage,
   UpperRealmState,
 } from './types';
 
@@ -63,6 +63,20 @@ export const UPPER_DOMAINS: Array<{
     hanzi: '九重天庭',
     role: 'Apex seat of Immortal Emperors and Lower-Realm ownership charters.',
     resources: 'Realm-Ownership Registry, Heavenly Law Stele, Emperor Throne',
+  },
+  {
+    id: BROKEN_SEA,
+    name: 'Broken Sky Sea',
+    hanzi: '碎天海',
+    role: 'Free Pilots and storm-bound islands along independent skyship routes.',
+    resources: 'Driftwood Harbor, the Lost Fleet, Beacon Island',
+  },
+  {
+    id: REALM_BORDERLANDS,
+    name: 'Realm Borderlands',
+    hanzi: '界边',
+    role: 'Independent settlements and charters between the immortal and lower worlds.',
+    resources: 'Pilgrim Road, Treaty Gate, Lower-Realm Mirror',
   },
 ];
 
@@ -316,26 +330,36 @@ export function repairAscendedSave(state: GameState) {
   }
 }
 
-export function trueImmortalStage(ur: UpperRealmState): number {
-  return ur.trueImmortalStage ?? ({ Early: 1, Mid: 4, Late: 7, Apex: 10 })[ur.immortalStage];
+export function numberedUpperStage(ur: UpperRealmState): number {
+  const legacy = ({ Early: 1, Mid: 4, Late: 7, Apex: 10 })[ur.immortalStage];
+  return ur.immortalRealm === 8 ? ur.trueImmortalStage ?? legacy : ur.numberedStage ?? legacy;
 }
 
 export function upperRealmLabel(ur: UpperRealmState): string {
-  const name = getUpperRealmDef(ur.immortalRealm).name;
-  return ur.immortalRealm === 8 ? `${name} ${trueImmortalStage(ur)}` : `${name} · ${ur.immortalStage}`;
+  return `${getUpperRealmDef(ur.immortalRealm).name} ${numberedUpperStage(ur)}`;
 }
 
 export function upperBreakthroughCost(ur: UpperRealmState): number {
   const cost = getUpperRealmDef(ur.immortalRealm).qiReq;
-  return ur.immortalRealm === 8 && trueImmortalStage(ur) < 10 ? Math.ceil(cost / 3) : cost;
+  return numberedUpperStage(ur) < 10 ? Math.ceil(cost / 3) : cost;
+}
+
+export function upperBreakthroughBlocker(state: GameState): string | undefined {
+  const ur = state.upperRealm;
+  if (ur.immortalRealm === 12 && numberedUpperStage(ur) === 10) return 'Immortal Emperor 10 reached. Proclaim a celestial law in the Court.';
+  const def = getUpperRealmDef(ur.immortalRealm);
+  const trial = numberedUpperStage(ur) === 10 ? trialBlocker(state, ur.immortalRealm) : undefined;
+  if (trial) return trial;
+  const laws = Object.values(ur.daoLaws).filter(level => level >= def.minLawLevel).length;
+  return laws < def.minLawsCount
+    ? `Need ${def.minLawsCount} Dao Law(s) at Lv.${def.minLawLevel}+ for the breakthrough.`
+    : undefined;
 }
 
 export function calcUpperCombatPower(state: GameState): number {
   const ur = state.upperRealm;
   const def = getUpperRealmDef(ur.immortalRealm);
-  const stageMult =
-    ur.immortalRealm === 8 ? 1 + (trueImmortalStage(ur) - 1) / 10 :
-    ur.immortalStage === 'Early' ? 1.0 : ur.immortalStage === 'Mid' ? 1.25 : ur.immortalStage === 'Late' ? 1.55 : 2.0;
+  const stageMult = 1 + (numberedUpperStage(ur) - 1) / 10;
   const totalLawLv = Object.values(ur.daoLaws).reduce((s, v) => s + v, 0);
   const elderCP = ur.ascendedReunions.reduce((s, e) => s + e.combatPower, 0);
   return Math.round(def.baseCP * stageMult * (1 + totalLawLv * 0.08 + ur.daoLaws.sword * 0.05) + elderCP);
@@ -468,44 +492,26 @@ export function attemptUpperBreakthrough(input: GameState): GameState {
   if (!input.upperRealm.unlocked || !input.cultivator.alive) return input;
   const next = structuredClone(input);
   const ur = next.upperRealm;
-  const def = getUpperRealmDef(ur.immortalRealm);
-
-  if (ur.immortalRealm === 12 && ur.immortalStage === 'Apex') {
-    next.lastEventMessage = 'Already stands at Eternal Immortal Emperor!';
+  const blocker = upperBreakthroughBlocker(next);
+  if (blocker) {
+    next.lastEventMessage = blocker;
     return next;
   }
-
-  const stageOrder: UpperRealmStage[] = ['Early', 'Mid', 'Late', 'Apex'];
   const cost = upperBreakthroughCost(ur);
   if (ur.immortalQi < cost) {
     next.lastEventMessage = `Need ${(cost / 1_000_000).toFixed(1)}M Immortal Qi (have ${(ur.immortalQi / 1_000_000).toFixed(1)}M).`;
     return next;
   }
-
-  const qualifyingLaws = Object.values(ur.daoLaws).filter((v) => v >= def.minLawLevel).length;
-  if (qualifyingLaws < def.minLawsCount) {
-    next.lastEventMessage = `Need ${def.minLawsCount} Dao Law(s) at Lv.${def.minLawLevel}+ for ${def.name} breakthrough.`;
-    return next;
-  }
-
+  const stage = numberedUpperStage(ur);
   ur.immortalQi -= cost;
-  if (ur.immortalRealm === 8 && trueImmortalStage(ur) < 10) {
-    ur.trueImmortalStage = trueImmortalStage(ur) + 1;
-  } else if (ur.immortalRealm === 8) {
-    ur.immortalRealm = 9;
-    ur.immortalStage = 'Early';
-  } else if (ur.immortalRealm < 12) {
-    if (ur.immortalStage === 'Early') ur.immortalStage = 'Mid';
-    else if (ur.immortalStage === 'Mid') ur.immortalStage = 'Late';
-    else {
-      ur.immortalRealm += 1;
-      ur.immortalStage = 'Early';
-    }
+  if (stage < 10) {
+    if (ur.immortalRealm === 8) ur.trueImmortalStage = stage + 1;
+    else ur.numberedStage = stage + 1;
   } else {
-    const idx = stageOrder.indexOf(ur.immortalStage);
-    ur.immortalStage = stageOrder[Math.min(stageOrder.length - 1, idx + 1)];
+    ur.immortalRealm += 1;
+    ur.immortalStage = 'Early';
+    ur.numberedStage = 1;
   }
-
   addHistory(next, `Reached ${upperRealmLabel(ur)} in the Upper Immortal Realm.`);
   next.lastEventMessage = `Breakthrough! Reached ${upperRealmLabel(ur)}.`;
   return next;

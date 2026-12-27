@@ -738,7 +738,9 @@ export type UpperDomainId =
   | 'azure_cloud_lower_heavens'
   | 'nine_stars_immortal_continent'
   | 'chaos_void_demon_abyss'
-  | 'supreme_heavenly_court';
+  | 'supreme_heavenly_court'
+  | 'broken_sky_sea'
+  | 'realm_borderlands';
 
 export type DaoLawId = 'sword' | 'space' | 'time' | 'flame' | 'karma' | 'chaos';
 export type UpperRealmStage = 'Early' | 'Mid' | 'Late' | 'Apex';
@@ -783,6 +785,8 @@ export interface RivalImmortalKing {
 }
 
 export interface UpperRealmState {
+  campaign?: import('./campaign').UpperCampaign;
+  numberedStage?: number;
   frontier?: import('./frontier').FrontierState;
   crossings?: import('./crossings').CrossingsState;
   canglanOwnershipVerified?: boolean;
