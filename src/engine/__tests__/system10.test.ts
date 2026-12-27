@@ -37,6 +37,8 @@ function makeAscendedState() {
     1000,
   );
   s.cultivator.qiPath = { tierIndex: 6, subRealm: 10, storedQi: 2_000_000, mastered: true };
+  s.stronghold.rank = 10;
+  s.stronghold.orgName = 'Cloud Court';
   s.stronghold.vaultStones = ASCENSION_ALTAR_COST + 5000;
   s = buildAscensionAltar(s);
   s = shatterVoidAndAscend(s, null, 'Azure Qilin Cub', 'Lin Feng');
@@ -67,11 +69,9 @@ describe('System 10: Upper Immortal Realm & Cross-Realm Dynasty', () => {
     s = burnFaithForDao(s);
     expect(s.upperRealm.daoBoostSeasons).toBe(2);
 
-    // Cultivate until Earth Immortal Qi req (50M) met
-    for (let i = 0; i < 4; i++) {
-      s = cultivateUpperRealm(s, 'sword');
-    }
-    expect(s.upperRealm.immortalQi).toBeGreaterThanOrEqual(50_000_000);
+    s = cultivateUpperRealm(s, 'sword');
+    expect(s.calendar.actionsRemaining).toBe(1);
+    expect(s.upperRealm.immortalCrystals).toBe(260);
     s = attemptUpperBreakthrough(s);
     expect(s.upperRealm.trueImmortalStage).toBe(2);
 

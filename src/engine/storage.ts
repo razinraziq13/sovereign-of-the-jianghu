@@ -3,7 +3,7 @@ import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
 import { createInitialOrgRoster } from './roster';
 import { createInitialImperialCourt, createInitialTravelState } from './system9';
-import { createInitialUpperRealm } from './system10';
+import { createInitialUpperRealm, repairAscendedSave } from './system10';
 import { generateInitialWorldOrgs } from './world';
 import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
@@ -173,6 +173,7 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
   if (s.activeExpedition === undefined) {
     s.activeExpedition = null;
   }
+  repairAscendedSave(s);
   if (s.upperRealm.unlocked && !s.upperRealm.province) s.upperRealm.province = newProvince(s);
   return s;
 }

@@ -96,7 +96,10 @@ describe('System 9: Personal Direct Disciples', () => {
 
     // Head Disciple Succession
     const genBefore = s.legacy.generation;
+    s.upperRealm.unlocked = true;
     s = continueAsHeadDisciple(s, headId, 2000);
+    expect(s.upperRealm.unlocked).toBe(false);
+    expect(s.legacy.ascendedAncestors?.[0].name).toBe('Xiao Chen');
     expect(s.cultivator.name).toBe(headName);
     expect(s.legacy.generation).toBe(genBefore + 1);
   });

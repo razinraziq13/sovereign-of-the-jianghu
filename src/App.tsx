@@ -40,6 +40,7 @@ import { getAlignmentBand } from './engine/formulas';
 import {
   administerBusiness,
   advanceSeason,
+  advanceUpperSeason,
   allocateQi,
   attemptMajorBreakthrough,
   bondNatalArtifact,
@@ -115,6 +116,8 @@ import {
   convertFaithToCrystals,
   cultivateUpperRealm,
   descendImmortalAvatar,
+  issueEmergencyEdict,
+  mineImmortalCrystals,
   sendImmortalWhisper,
   setUpperFactionMode,
   shatterVoidAndAscend,
@@ -511,10 +514,13 @@ export default function App() {
             state={state}
             onClose={() => setShowUpperRealm(false)}
             onProvinceAction={(action) => setState(prev => prev ? provinceAction(prev, action) : prev)}
-            onAdvanceSeason={() => setState(prev => prev ? advanceSeason(prev, Date.now()) : prev)}
+            onResolveDilemma={(choice) => setState(prev => prev ? resolveDilemma(prev, choice) : prev)}
+            onAdvanceSeason={(season) => setState(prev => prev ? advanceUpperSeason(prev, season) : prev)}
             onBuildAltar={() => setState((prev) => (prev ? buildAscensionAltar(prev) : prev))}
             onShatterVoid={(sp, beast, heir) => setState((prev) => (prev ? shatterVoidAndAscend(prev, sp, beast, heir) : prev))}
             onTravelDomain={(d) => setState((prev) => (prev ? travelUpperDomain(prev, d) : prev))}
+            onMineCrystals={() => setState(prev => prev ? mineImmortalCrystals(prev) : prev)}
+            onIssueEdict={(id) => setState(prev => prev ? issueEmergencyEdict(prev, id) : prev)}
             onCultivateUpper={(law) => setState((prev) => (prev ? cultivateUpperRealm(prev, law) : prev))}
             onUpperBreakthrough={() => setState((prev) => (prev ? attemptUpperBreakthrough(prev) : prev))}
             onConvertFaith={(amt) => setState((prev) => (prev ? convertFaithToCrystals(prev, amt) : prev))}
