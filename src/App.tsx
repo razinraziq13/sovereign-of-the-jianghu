@@ -5,6 +5,7 @@ import { ArtifactArtModal } from './components/ArtifactArtModal';
 import { BottomNav } from './components/BottomNav';
 import { BusinessModal } from './components/BusinessModal';
 import { CatalogCraftModal } from './components/CatalogCraftModal';
+import { CheatModal } from './components/CheatModal';
 import { CityHubScreen } from './components/CityHubScreen';
 import { CreationScreen } from './components/CreationScreen';
 import { FamilyModal } from './components/FamilyModal';
@@ -23,6 +24,7 @@ import { TournamentModal } from './components/TournamentModal';
 import { UpperRealmModal } from './components/UpperRealmModal';
 import { WarEspionageModal } from './components/WarEspionageModal';
 import { WorldMapModal } from './components/WorldMapModal';
+import { applyCheat } from './engine/cheats';
 import { toggleAmbience } from './engine/audio';
 import {
   batchCraftCatalogItem,
@@ -140,6 +142,7 @@ export default function App() {
   const [showRoster, setShowRoster] = useState(false);
   const [showImperial, setShowImperial] = useState(false);
   const [showUpperRealm, setShowUpperRealm] = useState(false);
+  const [showCheats, setShowCheats] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
   const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
@@ -248,6 +251,7 @@ export default function App() {
           onOpenUpperRealm={() => setShowUpperRealm(true)}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSave={() => setShowSave(true)}
+          onOpenCheats={() => setShowCheats(true)}
         />
 
         {state.lastEventMessage && (
@@ -534,6 +538,15 @@ export default function App() {
             onClose={() => setShowSave(false)}
             onImportState={handleResumeState}
             onResetNewLife={handleResetNewLife}
+            onOpenCheats={() => setShowCheats(true)}
+          />
+        )}
+
+        {showCheats && (
+          <CheatModal
+            state={state}
+            onClose={() => setShowCheats(false)}
+            onApplyCheat={(action) => setState((prev) => (prev ? applyCheat(prev, action) : prev))}
           />
         )}
       </div>

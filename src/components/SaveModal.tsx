@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Download, RotateCcw, Upload, X } from 'lucide-react';
+import { Copy, Download, RotateCcw, Upload, Wand2, X } from 'lucide-react';
 import { deserializeSave, serializeSave } from '../engine/storage';
 import type { GameState } from '../engine/types';
 
@@ -8,9 +8,10 @@ interface SaveModalProps {
   onClose: () => void;
   onImportState: (next: GameState) => void;
   onResetNewLife: () => void;
+  onOpenCheats: () => void;
 }
 
-export function SaveModal({ state, onClose, onImportState, onResetNewLife }: SaveModalProps) {
+export function SaveModal({ state, onClose, onImportState, onResetNewLife, onOpenCheats }: SaveModalProps) {
   const [importText, setImportText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -122,7 +123,17 @@ export function SaveModal({ state, onClose, onImportState, onResetNewLife }: Sav
 
         <div className="divider" />
         <div className="row-between">
-          <span className="tiny">Start over at Age 10 with a new awakening.</span>
+          <button
+            type="button"
+            className="btn btn-jade"
+            onClick={() => {
+              onClose();
+              onOpenCheats();
+            }}
+          >
+            <Wand2 size={14} />
+            Open Cheat Mode
+          </button>
           <button type="button" className="btn btn-danger" onClick={onResetNewLife}>
             <RotateCcw size={14} />
             New Life

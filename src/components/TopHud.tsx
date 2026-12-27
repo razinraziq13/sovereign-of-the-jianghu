@@ -1,4 +1,4 @@
-import { Cloud, Coins, Compass, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Cloud, Coins, Compass, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import { SEASONS, getRealm } from '../engine/data';
 import { formatNumber, resolvePortraitPath } from '../engine/formulas';
 import type { GameState } from '../engine/types';
@@ -12,9 +12,10 @@ interface TopHudProps {
   onOpenUpperRealm: () => void;
   onOpenHistory: () => void;
   onOpenSave: () => void;
+  onOpenCheats: () => void;
 }
 
-export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorldMap, onOpenUpperRealm, onOpenHistory, onOpenSave }: TopHudProps) {
+export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorldMap, onOpenUpperRealm, onOpenHistory, onOpenSave, onOpenCheats }: TopHudProps) {
   const { cultivator, calendar } = state;
   const seasonName = SEASONS[calendar.seasonIndex];
   const qiRealmName = getRealm(cultivator.qiPath.tierIndex).qiName;
@@ -155,6 +156,15 @@ export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorl
             aria-label="Jianghu History Book"
           >
             <ScrollText size={15} />
+          </button>
+          <button
+            type="button"
+            className="icon-square-btn"
+            onClick={onOpenCheats}
+            title="Cheat Mode (天道)"
+            aria-label="Cheat Mode"
+          >
+            <Wand2 size={15} />
           </button>
           <button
             type="button"
