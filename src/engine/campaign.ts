@@ -156,7 +156,8 @@ export function applyCampaignAction(input: GameState, action: CampaignAction): G
       break;
     }
   }
-  recordPersonalEvent(state, message, action.type, 'upper_realm');
+  recordPersonalEvent(state, message, action.type, 'upper_realm',
+    action.type === 'proclaim' || (action.type === 'resolve' && campaign.decree?.status === 'resolved'));
   state.lastEventMessage = message;
   return state;
 }

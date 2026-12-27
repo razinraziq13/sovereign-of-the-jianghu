@@ -410,7 +410,9 @@ export function SanctuaryScreen({
                   id: 'body_drill' as const,
                   icon: <Dumbbell size={16} color="var(--accent-strong)" />,
                   title: 'Body Tempering Drills',
-                  desc: `Channel +${Math.round(calendar.seasonQiRate * 300)} Qi directly into Body Path.`,
+                  desc: cultivator.bodyPath.mastered ? 'Your Body Path is already mastered.' :
+                    `Channel up to ${Math.round(calendar.seasonQiRate * 300)} Qi directly into Body Path.`,
+                  unavailable: cultivator.bodyPath.mastered,
                 },
                 {
                   id: 'study_manual' as const,
@@ -423,6 +425,7 @@ export function SanctuaryScreen({
                   icon: <Wind size={16} color="var(--accent-strong)" />,
                   title: 'Purge Heart Demons',
                   desc: '-12+ Heart Demons and -8 Pill Toxicity.',
+                  unavailable: !cultivator.heartDemons && !cultivator.pillToxicity,
                 },
                 {
                   id: 'sect_duty' as const,
@@ -438,7 +441,7 @@ export function SanctuaryScreen({
                   type="button"
                   className="list-row"
                   style={{ width: '100%', textAlign: 'left', cursor: calendar.actionsRemaining > 0 && cultivator.alive ? 'pointer' : 'not-allowed' }}
-                  disabled={calendar.actionsRemaining <= 0 || !cultivator.alive}
+                  disabled={calendar.actionsRemaining <= 0 || !cultivator.alive || act.unavailable}
                   onClick={() => {
                     onPerformAction(act.id);
                     setShowActions(false);

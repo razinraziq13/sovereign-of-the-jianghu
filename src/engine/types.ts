@@ -285,6 +285,7 @@ export interface StrongholdState {
 }
 
 export interface HistoryEntry {
+  milestone?: boolean;
   id: string;
   year: number;
   season: Season;

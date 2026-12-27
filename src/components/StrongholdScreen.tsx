@@ -387,7 +387,8 @@ export function StrongholdScreen({
             <div className="grid-2">
               {FACTIONS_CONFIG.rivalOrganizations.map((org) => {
                 const karmaOk = cultivator.karma >= org.joinMinKarma && cultivator.karma <= org.joinMaxKarma;
-                const eligible = canJoin && karmaOk && cultivator.alive;
+                const current = org.id === stronghold.orgId;
+                const eligible = canJoin && karmaOk && cultivator.alive && !current;
                 return (
                   <div key={org.id} className="ink-panel card-pad stack" style={{ gap: 6, padding: 12 }}>
                     <div className="row-between">
@@ -403,11 +404,12 @@ export function StrongholdScreen({
                       className="btn btn-primary"
                       disabled={!eligible}
                       onClick={() => {
+                        if (stronghold.orgId && !window.confirm('Switch organizations? This replaces your current rank, halls and vault.')) return;
                         onJoinOrg(org.id);
                         setShowJoinModal(false);
                       }}
                     >
-                      Join as R1
+                      {current ? 'Current organization' : 'Join as R1'}
                     </button>
                   </div>
                 );
@@ -432,6 +434,7 @@ export function StrongholdScreen({
                   className="btn btn-primary"
                   disabled={!canFound || !foundName.trim() || !cultivator.alive}
                   onClick={() => {
+                    if (stronghold.orgId && !window.confirm('Found this organization? This replaces your current rank, halls and vault.')) return;
                     onFoundOrg(foundName, foundArchetype);
                     setShowJoinModal(false);
                   }}
@@ -455,7 +458,8 @@ export function StrongholdScreen({
               </button>
             </div>
             <p className="muted" style={{ margin: 0 }}>
-              Assign a steward while you meditate. Each secluded season converts both actions into training and pays the remaining 600s passive allowance.
+              {state.upperRealm.unlocked ? 'After ascension, use the season review in the Sanctuary or Upper Realm.' :
+                'Each secluded season spends your remaining actions on training and credits up to 600 seconds of passive Qi. Seclusion accepts the default dilemma choice and pauses when a promise is due.'}
             </p>
             <div>
               <label className="field-label" htmlFor="steward-input">Steward Name</label>
@@ -478,6 +482,7 @@ export function StrongholdScreen({
             <button
               type="button"
               className="btn btn-primary"
+              disabled={state.upperRealm.unlocked}
               onClick={() => {
                 onRunSeclusion(seclusionSeasons, stewardName);
                 setShowSeclusion(false);

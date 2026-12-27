@@ -11,6 +11,8 @@ const CATEGORIES: Array<'all' | HistoryEntry['category']> = [
   'all',
   'life',
   'breakthrough',
+  'upper_realm',
+  'legacy',
   'dilemma',
   'organization',
   'economy',
@@ -37,7 +39,7 @@ export function HistoryModal({ entries, onClose }: HistoryModalProps) {
         <div className="tab-bar" style={{ marginBottom: 0 }}>
           {CATEGORIES.map((c) => (
             <button
-              key={c}
+              key={c.replace('_', ' ')}
               type="button"
               className={`tab-btn ${filter === c ? 'active' : ''}`}
               onClick={() => setFilter(c)}
@@ -58,7 +60,7 @@ export function HistoryModal({ entries, onClose }: HistoryModalProps) {
                   <div className="row" style={{ gap: 6 }}>
                     <span className="badge">Y{entry.year} · {entry.season}</span>
                     <span className="tiny">Age {entry.age}</span>
-                    <span className="tiny" style={{ textTransform: 'capitalize' }}>[{entry.category}]</span>
+                    <span className="tiny" style={{ textTransform: 'capitalize' }}>[{entry.category.replace('_', ' ')}]{entry.milestone ? ' · Milestone' : ''}</span>
                   </div>
                   <div style={{ fontSize: 13, marginTop: 4 }}>{entry.summary}</div>
                 </div>
