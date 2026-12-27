@@ -1,5 +1,7 @@
 import { COMPANIONS, FACTIONS_CONFIG } from './data';
 import { getStarterSatchel } from './catalog';
+import { createInitialOrgRoster } from './roster';
+import { generateInitialWorldOrgs } from './world';
 import type { GameState, RivalOrgState, SaveEnvelope } from './types';
 
 export const SAVE_STORAGE_KEY = 'sotj_save_v1';
@@ -91,6 +93,15 @@ export function hydrateV3State(raw: Record<string, unknown>): GameState {
       if (typeof rv.vassalized !== 'boolean') rv.vassalized = false;
       if (typeof rv.tradePact !== 'boolean') rv.tradePact = false;
     }
+  }
+  if (!Array.isArray(s.worldOrgs) || s.worldOrgs.length === 0) {
+    s.worldOrgs = generateInitialWorldOrgs();
+  }
+  if (!Array.isArray(s.gazette)) {
+    s.gazette = [];
+  }
+  if (!s.orgRoster || !Array.isArray(s.orgRoster.coreNpcs)) {
+    s.orgRoster = createInitialOrgRoster();
   }
   if (!Array.isArray(s.spies)) s.spies = [];
   if (s.activeWar === undefined) s.activeWar = null;

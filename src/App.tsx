@@ -11,6 +11,7 @@ import { FamilyModal } from './components/FamilyModal';
 import { HistoryModal } from './components/HistoryModal';
 import { InventoryModal } from './components/InventoryModal';
 import { LegacyModal } from './components/LegacyModal';
+import { OrgRosterModal } from './components/OrgRosterModal';
 import { SanctuaryScreen } from './components/SanctuaryScreen';
 import { SaveModal } from './components/SaveModal';
 import { SecretRealmModal } from './components/SecretRealmModal';
@@ -19,6 +20,7 @@ import { StrongholdScreen } from './components/StrongholdScreen';
 import { TopHud } from './components/TopHud';
 import { TournamentModal } from './components/TournamentModal';
 import { WarEspionageModal } from './components/WarEspionageModal';
+import { WorldMapModal } from './components/WorldMapModal';
 import { toggleAmbience } from './engine/audio';
 import {
   batchCraftCatalogItem,
@@ -70,6 +72,14 @@ import {
   upgradeHall,
   useConsumable,
 } from './engine/simulation';
+import {
+  assignNpcJob,
+  decideTrialApplicant,
+  resolveDungeonCaptive,
+  resolveNpcBadge,
+  runInternalPeakTournament,
+  voteCouncilMotion,
+} from './engine/roster';
 import { clearLocalStorage, loadFromLocalStorage, saveToLocalStorage } from './engine/storage';
 import type { CharacterCreationConfig, CraftStation, GameState, ScreenId } from './engine/types';
 
@@ -90,6 +100,8 @@ export default function App() {
   const [showTournament, setShowTournament] = useState(false);
   const [showArtifactArt, setShowArtifactArt] = useState(false);
   const [showLegacy, setShowLegacy] = useState(false);
+  const [showWorldMap, setShowWorldMap] = useState(false);
+  const [showRoster, setShowRoster] = useState(false);
   const [codexStation, setCodexStation] = useState<'all' | CraftStation | null>(null);
   const [audioOn, setAudioOn] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState<{ seconds: number; qi: number } | null>(null);
@@ -194,6 +206,7 @@ export default function App() {
           audioOn={audioOn}
           onToggleAudio={() => setAudioOn(toggleAmbience())}
           onOpenLegacy={() => setShowLegacy(true)}
+          onOpenWorldMap={() => setShowWorldMap(true)}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSave={() => setShowSave(true)}
         />
@@ -243,6 +256,7 @@ export default function App() {
             onOpenAlchemy={() => setShowAlchemy(true)}
             onOpenFamily={() => setShowFamily(true)}
             onOpenWar={() => setShowWar(true)}
+            onOpenRoster={() => setShowRoster(true)}
             onOpenCodex={(st) => setCodexStation(st)}
           />
         )}
@@ -257,6 +271,7 @@ export default function App() {
             onOpenRealms={() => setShowRealms(true)}
             onOpenFamily={() => setShowFamily(true)}
             onOpenTournament={() => setShowTournament(true)}
+            onOpenWorldMap={() => setShowWorldMap(true)}
           />
         )}
 
@@ -401,6 +416,23 @@ export default function App() {
             onClose={() => setShowLegacy(false)}
             onContinueAsHeir={(id) => setState((prev) => (prev ? continueAsHeir(prev, id, Date.now()) : prev))}
             onReincarnate={(cfg, clue) => setState((prev) => (prev ? reincarnateSameWorld(prev, cfg, clue, Date.now()) : prev))}
+          />
+        )}
+
+        {showWorldMap && (
+          <WorldMapModal state={state} onClose={() => setShowWorldMap(false)} />
+        )}
+
+        {showRoster && (
+          <OrgRosterModal
+            state={state}
+            onClose={() => setShowRoster(false)}
+            onAssignJob={(npcId, job) => setState((prev) => (prev ? assignNpcJob(prev, npcId, job) : prev))}
+            onResolveBadge={(npcId, accept) => setState((prev) => (prev ? resolveNpcBadge(prev, npcId, accept) : prev))}
+            onVoteCouncil={(app) => setState((prev) => (prev ? voteCouncilMotion(prev, app) : prev))}
+            onDecideApplicant={(id, dec) => setState((prev) => (prev ? decideTrialApplicant(prev, id, dec) : prev))}
+            onRunPeakTournament={() => setState((prev) => (prev ? runInternalPeakTournament(prev) : prev))}
+            onDungeonAction={(id, act) => setState((prev) => (prev ? resolveDungeonCaptive(prev, id, act) : prev))}
           />
         )}
 

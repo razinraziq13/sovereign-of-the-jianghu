@@ -1,4 +1,4 @@
-import { Coins, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Coins, Compass, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { SEASONS, getRealm } from '../engine/data';
 import { formatNumber, resolvePortraitPath } from '../engine/formulas';
 import type { GameState } from '../engine/types';
@@ -8,11 +8,12 @@ interface TopHudProps {
   audioOn: boolean;
   onToggleAudio: () => void;
   onOpenLegacy: () => void;
+  onOpenWorldMap: () => void;
   onOpenHistory: () => void;
   onOpenSave: () => void;
 }
 
-export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenHistory, onOpenSave }: TopHudProps) {
+export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorldMap, onOpenHistory, onOpenSave }: TopHudProps) {
   const { cultivator, calendar } = state;
   const seasonName = SEASONS[calendar.seasonIndex];
   const qiRealmName = getRealm(cultivator.qiPath.tierIndex).qiName;
@@ -117,6 +118,15 @@ export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenHist
             aria-label={audioOn ? 'Mute Ambient Music' : 'Play Ambient Music'}
           >
             {audioOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
+          <button
+            type="button"
+            className="icon-square-btn"
+            onClick={onOpenWorldMap}
+            title="5-Region World Map (200 Orgs)"
+            aria-label="5-Region World Map"
+          >
+            <Compass size={15} />
           </button>
           <button
             type="button"

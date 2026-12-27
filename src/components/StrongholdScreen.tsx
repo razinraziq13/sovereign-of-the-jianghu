@@ -30,6 +30,7 @@ interface StrongholdScreenProps {
   onOpenAlchemy: () => void;
   onOpenFamily: () => void;
   onOpenWar: () => void;
+  onOpenRoster: () => void;
   onOpenCodex: (station: 'all' | CraftStation) => void;
 }
 
@@ -67,6 +68,7 @@ export function StrongholdScreen({
   onOpenAlchemy,
   onOpenFamily,
   onOpenWar,
+  onOpenRoster,
   onOpenCodex,
 }: StrongholdScreenProps) {
   const { cultivator, stronghold } = state;
@@ -182,6 +184,20 @@ export function StrongholdScreen({
               <span>War & Spies</span>
             </span>
             <span className="map-pin-sub">宗门战</span>
+          </button>
+
+          {/* Roster, Council & Dungeon pin */}
+          <button
+            type="button"
+            className="map-pin"
+            style={{ left: '68%', top: '50%' }}
+            onClick={onOpenRoster}
+          >
+            <span className="map-pin-plate">
+              <Crown size={14} color="var(--border-bright)" />
+              <span>Roster & Council</span>
+            </span>
+            <span className="map-pin-sub">堂口 · 地牢</span>
           </button>
         </div>
       </div>

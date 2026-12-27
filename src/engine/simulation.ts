@@ -34,7 +34,9 @@ import {
 } from './formulas';
 import { getStarterSatchel } from './catalog';
 import { resolvePendingCompanionBreakthroughs } from './crafting';
+import { createInitialOrgRoster, refreshSeasonalRoster } from './roster';
 import { buildDefaultRivals } from './storage';
+import { generateInitialWorldOrgs, tickWorldOrganizations } from './world';
 import type {
   AuctionLot,
   AuctionState,
@@ -213,6 +215,9 @@ export function createInitialGameState(
       heirs: [],
     },
     rivals: buildDefaultRivals(),
+    worldOrgs: generateInitialWorldOrgs(),
+    gazette: [],
+    orgRoster: createInitialOrgRoster(),
     spies: [],
     activeWar: null,
     tournament: null,
@@ -631,6 +636,10 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   for (const msg of btLogs) {
     appendHistory(next, 'family', msg);
   }
+
+  // Autonomous AI tick for all 200 world organizations + Jianghu Gazette
+  tickWorldOrganizations(next);
+  refreshSeasonalRoster(next);
 
   // Advance calendar
   const closingWinter = next.calendar.seasonIndex === 3;

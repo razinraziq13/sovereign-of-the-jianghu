@@ -13,6 +13,7 @@ interface CityHubScreenProps {
   onOpenRealms: () => void;
   onOpenFamily: () => void;
   onOpenTournament: () => void;
+  onOpenWorldMap: () => void;
 }
 
 type HubModal = ShopId | 'factions' | null;
@@ -46,6 +47,7 @@ export function CityHubScreen({
   onOpenRealms,
   onOpenFamily,
   onOpenTournament,
+  onOpenWorldMap,
 }: CityHubScreenProps) {
   const [modal, setModal] = useState<HubModal>(null);
   const { cultivator, stronghold, auction, rivals } = state;
@@ -92,6 +94,15 @@ export function CityHubScreen({
         <div className="qi-ticker">
           Qiyun Mountain City · Trade, bid in the live Seasonal Auction, manage 8 businesses, court Dao Companions, or enter 5-stage Secret Realms.
         </div>
+        <button
+          type="button"
+          className="scenic-pill-btn primary"
+          style={{ marginTop: 6 }}
+          onClick={onOpenWorldMap}
+        >
+          <Compass size={14} />
+          5-Region World Map (200 Orgs & Gazette)
+        </button>
       </div>
 
       {/* Live Seasonal Auction Modal */}

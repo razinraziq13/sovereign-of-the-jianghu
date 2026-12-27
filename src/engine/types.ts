@@ -523,6 +523,123 @@ export interface AlchemyRecipeDef {
   baseToxicity: number;
 }
 
+export type RegionId = 'central' | 'north' | 'south' | 'east' | 'west';
+
+export interface RegionDef {
+  id: RegionId;
+  name: string;
+  hanzi: string;
+  climate: string;
+  dominantElements: ElementId[];
+  secretRealms: string[];
+  left: string;
+  top: string;
+}
+
+export interface WorldOrg {
+  id: string;
+  name: string;
+  region: RegionId;
+  archetype: OrgArchetypeId;
+  alignment: AlignmentBand;
+  prestigeTier: 1 | 2 | 3 | 4 | 5;
+  leaderName: string;
+  leaderRealmTier: number;
+  leaderAge: number;
+  vaultStones: number;
+  spiritVeins: number;
+  disciples: number;
+  power: number;
+  halls: Record<HallId, number>;
+  relations: number; // -100..100 with player
+  vassalOfId: string | null;
+  tradePartners: string[];
+  active: boolean;
+}
+
+export interface GazetteEntry {
+  id: string;
+  year: number;
+  season: Season;
+  region: RegionId;
+  kind: 'war' | 'diplomacy' | 'upgrade' | 'succession' | 'founded';
+  headline: string;
+}
+
+export type NpcPersonality = 'Honorable' | 'Ambitious' | 'Greedy' | 'Devoted' | 'Ruthless' | 'Scholarly';
+export type NpcBadgeType = 'pill_request' | 'spy_lead' | 'seat_duel' | 'coup_warning';
+
+export type OrgJobId =
+  | 'meditation_master'
+  | 'library_master'
+  | 'alchemy_master'
+  | 'forging_master'
+  | 'array_master'
+  | 'treasury_master'
+  | 'caravan_guard'
+  | 'herb_gatherer'
+  | 'spy_handler'
+  | 'border_patrol'
+  | 'branch_envoy'
+  | 'dungeon_warden';
+
+export interface CoreNpc {
+  id: string;
+  name: string;
+  gender: Gender;
+  portraitPath: string;
+  personality: NpcPersonality;
+  affinity: number; // 0..100
+  loyalty: number; // 0..100
+  ambition: number; // 0..100
+  realmTier: number;
+  combatPower: number;
+  rank: number; // 1..9
+  job: OrgJobId | null;
+  equippedGear: string | null;
+  memories: string[]; // up to 5
+  badge: NpcBadgeType | null;
+}
+
+export interface TrialApplicant {
+  id: string;
+  name: string;
+  gender: Gender;
+  portraitPath: string;
+  rootTier: RootTierId;
+  personality: NpcPersonality;
+  talentScore: number; // 1..100
+  note: string;
+}
+
+export interface CouncilMotion {
+  id: string;
+  title: string;
+  summary: string;
+  votesFor: number;
+  votesAgainst: number;
+  resolved: boolean;
+  outcome: string | null;
+}
+
+export interface DungeonCaptive {
+  id: string;
+  name: string;
+  originOrg: string;
+  realmTier: number;
+  ransomValue: number;
+  intelHint: string;
+}
+
+export interface OrgRosterState {
+  coreNpcs: CoreNpc[];
+  disciplePool: number;
+  trialApplicants: TrialApplicant[];
+  councilMotion: CouncilMotion;
+  dungeonCaptives: DungeonCaptive[];
+  lastPeakChampion: string | null;
+}
+
 export interface GameState {
   version: 3;
   cultivator: CultivatorState;
@@ -531,6 +648,9 @@ export interface GameState {
   businesses: OwnedBusiness[];
   relationships: RelationshipsState;
   rivals: RivalOrgState[];
+  worldOrgs: WorldOrg[];
+  gazette: GazetteEntry[];
+  orgRoster: OrgRosterState;
   spies: SpyRecord[];
   activeWar: ActiveWarState | null;
   tournament: TournamentState | null;
