@@ -1,3 +1,4 @@
+import { FIRST_DOMAIN, newProvince } from './province';
 import { SEASONS } from './data';
 import { clamp } from './formulas';
 import { calcControlledRegionsCount } from './system9';
@@ -74,7 +75,7 @@ export interface UpperRealmTierDef {
 }
 
 export const UPPER_REALMS: UpperRealmTierDef[] = [
-  { tier: 8, name: 'Earth Immortal', hanzi: '地仙', qiReq: 50_000_000, minLawLevel: 1, minLawsCount: 1, baseCP: 1_500_000 },
+  { tier: 8, name: 'True Immortal', hanzi: '真仙', qiReq: 50_000_000, minLawLevel: 1, minLawsCount: 1, baseCP: 1_500_000 },
   { tier: 9, name: 'Heaven Immortal', hanzi: '天仙', qiReq: 250_000_000, minLawLevel: 3, minLawsCount: 1, baseCP: 6_000_000 },
   { tier: 10, name: 'Golden Immortal', hanzi: '金仙', qiReq: 1_200_000_000, minLawLevel: 5, minLawsCount: 1, baseCP: 25_000_000 },
   { tier: 11, name: 'Immortal King', hanzi: '仙王', qiReq: 6_000_000_000, minLawLevel: 7, minLawsCount: 2, baseCP: 120_000_000 },
@@ -270,10 +271,25 @@ export function createInitialUpperRealm(): UpperRealmState {
   };
 }
 
+export function trueImmortalStage(ur: UpperRealmState): number {
+  return ur.trueImmortalStage ?? ({ Early: 1, Mid: 4, Late: 7, Apex: 10 })[ur.immortalStage];
+}
+
+export function upperRealmLabel(ur: UpperRealmState): string {
+  const name = getUpperRealmDef(ur.immortalRealm).name;
+  return ur.immortalRealm === 8 ? `${name} ${trueImmortalStage(ur)}` : `${name} · ${ur.immortalStage}`;
+}
+
+export function upperBreakthroughCost(ur: UpperRealmState): number {
+  const cost = getUpperRealmDef(ur.immortalRealm).qiReq;
+  return ur.immortalRealm === 8 && trueImmortalStage(ur) < 10 ? Math.ceil(cost / 3) : cost;
+}
+
 export function calcUpperCombatPower(state: GameState): number {
   const ur = state.upperRealm;
   const def = getUpperRealmDef(ur.immortalRealm);
   const stageMult =
+    ur.immortalRealm === 8 ? 1 + (trueImmortalStage(ur) - 1) / 10 :
     ur.immortalStage === 'Early' ? 1.0 : ur.immortalStage === 'Mid' ? 1.25 : ur.immortalStage === 'Late' ? 1.55 : 2.0;
   const totalLawLv = Object.values(ur.daoLaws).reduce((s, v) => s + v, 0);
   const elderCP = ur.ascendedReunions.reduce((s, e) => s + e.combatPower, 0);
@@ -297,7 +313,7 @@ export function buildAscensionAltar(input: GameState): GameState {
   next.upperRealm.altarBuilt = true;
   addHistory(next, 'Constructed the Lv.5 Ascension Altar (飞升祭坛), anchoring the bridge to the Upper Immortal Realm.');
   addGazette(next, `${next.stronghold.orgName ?? next.cultivator.name} completed the Lv.5 Ascension Altar!`);
-  next.lastEventMessage = 'Ascension Altar built! Ready to Shatter the Void.';
+  next.lastEventMessage = 'Ascension Altar built. Three Emergency Edicts are ready for your departure.';
   return next;
 }
 
@@ -309,8 +325,9 @@ export function shatterVoidAndAscend(
 ): GameState {
   const next = structuredClone(input);
   if (next.upperRealm.unlocked) return input;
-  if (next.cultivator.qiPath.tierIndex < 6 || !next.upperRealm.altarBuilt) {
-    next.lastEventMessage = 'Requires Realm 7 (Immortal Ascension) and the Lv.5 Ascension Altar.';
+  if (!next.cultivator.alive || next.cultivator.qiPath.tierIndex !== 6 ||
+      next.cultivator.qiPath.subRealm !== 10 || !next.cultivator.qiPath.mastered) {
+    next.lastEventMessage = 'The Heavenly Gate requires final mastery at Immortal Ascension 10.';
     return next;
   }
 
@@ -318,8 +335,10 @@ export function shatterVoidAndAscend(
   ur.unlocked = true;
   ur.ascendedSpouseId = spouseId;
   ur.spiritBeast = spiritBeast.trim() || 'Azure Qilin Cub';
-  ur.emergencyEdictsRemaining = 3;
-  ur.domain = 'azure_cloud_lower_heavens';
+  ur.emergencyEdictsRemaining = ur.altarBuilt ? 3 : 0;
+  ur.domain = FIRST_DOMAIN;
+  ur.province = newProvince(next);
+  ur.trueImmortalStage = 1;
   ur.immortalRealm = 8;
   ur.immortalStage = 'Early';
   ur.immortalQi = 5_000_000;
@@ -341,7 +360,7 @@ export function shatterVoidAndAscend(
   next.cultivator.isEternal = true;
   addHistory(
     next,
-    `Shattered the Void into the Upper Immortal Realm (Earth Immortal) with ${ur.spiritBeast}, leaving ${canglan.heirName} and 3 sealed Emergency Edicts in Canglan.`,
+    `Shattered the Void into the Upper Immortal Realm (True Immortal 1) with ${ur.spiritBeast}, leaving ${canglan.heirName} and ${ur.emergencyEdictsRemaining} sealed Emergency Edicts in Canglan.`,
   );
   addGazette(next, `${next.cultivator.name} shattered the sky and ascended to the Azure Cloud Lower Heavens!`);
   next.lastEventMessage = 'Ascended to the Upper Immortal Realm! (+250 Immortal Crystals, +600 Faith)';
@@ -367,7 +386,8 @@ export function cultivateUpperRealm(input: GameState, lawId: DaoLawId): GameStat
   const backlashMult = ur.backlashYears > 0 ? 0.9 : 1.0;
   const timeBonus = 1 + ur.daoLaws.time * 0.12;
   const domainQiMult = ur.domain === 'chaos_void_demon_abyss' ? 1.35 : ur.domain === 'nine_stars_immortal_continent' ? 1.2 : 1.0;
-  const qiGain = Math.round(def.qiReq * 0.28 * timeBonus * domainQiMult * backlashMult);
+  const sanctuaryBonus = ur.domain === FIRST_DOMAIN && ur.province?.residence === 'sanctuary' ? 1.2 : 1;
+  const qiGain = Math.round(def.qiReq * 0.28 * timeBonus * domainQiMult * backlashMult * sanctuaryBonus);
   ur.immortalQi += qiGain;
 
   const lawGain = ur.daoBoostSeasons > 0 ? 2 : 1;
@@ -400,8 +420,9 @@ export function attemptUpperBreakthrough(input: GameState): GameState {
   }
 
   const stageOrder: UpperRealmStage[] = ['Early', 'Mid', 'Late', 'Apex'];
-  if (ur.immortalQi < def.qiReq) {
-    next.lastEventMessage = `Need ${(def.qiReq / 1_000_000).toFixed(0)}M Immortal Qi (have ${(ur.immortalQi / 1_000_000).toFixed(1)}M).`;
+  const cost = upperBreakthroughCost(ur);
+  if (ur.immortalQi < cost) {
+    next.lastEventMessage = `Need ${(cost / 1_000_000).toFixed(1)}M Immortal Qi (have ${(ur.immortalQi / 1_000_000).toFixed(1)}M).`;
     return next;
   }
 
@@ -411,8 +432,13 @@ export function attemptUpperBreakthrough(input: GameState): GameState {
     return next;
   }
 
-  ur.immortalQi -= def.qiReq;
-  if (ur.immortalRealm < 12) {
+  ur.immortalQi -= cost;
+  if (ur.immortalRealm === 8 && trueImmortalStage(ur) < 10) {
+    ur.trueImmortalStage = trueImmortalStage(ur) + 1;
+  } else if (ur.immortalRealm === 8) {
+    ur.immortalRealm = 9;
+    ur.immortalStage = 'Early';
+  } else if (ur.immortalRealm < 12) {
     if (ur.immortalStage === 'Early') ur.immortalStage = 'Mid';
     else if (ur.immortalStage === 'Mid') ur.immortalStage = 'Late';
     else {
@@ -424,9 +450,8 @@ export function attemptUpperBreakthrough(input: GameState): GameState {
     ur.immortalStage = stageOrder[Math.min(stageOrder.length - 1, idx + 1)];
   }
 
-  const newDef = getUpperRealmDef(ur.immortalRealm);
-  addHistory(next, `Ascended to ${newDef.name} (${ur.immortalStage}) in the Upper Immortal Realm!`);
-  next.lastEventMessage = `Breakthrough! Reached ${newDef.name} (${ur.immortalStage}).`;
+  addHistory(next, `Reached ${upperRealmLabel(ur)} in the Upper Immortal Realm.`);
+  next.lastEventMessage = `Breakthrough! Reached ${upperRealmLabel(ur)}.`;
   return next;
 }
 
@@ -628,7 +653,7 @@ export function triggerAscendedReunion(input: GameState): GameState {
         };
 
   ur.ascendedReunions.push(elder);
-  addHistory(next, `ASCENDED REUNION: ${elder.role} ${elder.name} rose from the Azure Cloud Ascension Pool as an Earth Immortal Elder!`);
+  addHistory(next, `ASCENDED REUNION: ${elder.role} ${elder.name} rose from the Azure Cloud Ascension Pool as a True Immortal Elder!`);
   addGazette(next, `${elder.name} ascended from Canglan and reunited with ${next.cultivator.name}!`);
   next.lastEventMessage = `${elder.name} ascended at the Azure Cloud Pool and rejoined your faction!`;
   return next;

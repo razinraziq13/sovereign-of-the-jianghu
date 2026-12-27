@@ -44,6 +44,8 @@ import {
   tickDisciplesSeason,
   tickImperialCourtSeason,
 } from './system9';
+import { settlePromises } from './people';
+import { settleProvince } from './province';
 import { createInitialUpperRealm, tickUpperRealmSeason } from './system10';
 import { generateInitialWorldOrgs, tickWorldOrganizations } from './world';
 import type {
@@ -706,6 +708,9 @@ export function advanceSeason(input: GameState, nowMs = Date.now()): GameState {
   } else {
     next.calendar.seasonIndex += 1;
   }
+
+  settlePromises(next);
+  settleProvince(next);
 
   // Reset seasonal allowances and lock new Qi rate
   next.calendar.actionsRemaining = next.calendar.maxActions;
@@ -1766,6 +1771,12 @@ export function reincarnateSameWorld(
   fresh.calendar.seasonIndex = input.calendar.seasonIndex;
   fresh.rivals = structuredClone(input.rivals);
   fresh.historyBook = structuredClone(input.historyBook);
+  if (input.people) {
+    fresh.people = structuredClone(input.people);
+    for (const record of Object.values(fresh.people)) {
+      if (record?.promise?.status === 'open') delete record.promise;
+    }
+  }
   fresh.legacy = {
     generation: input.legacy.generation + 1,
     lineageArts: structuredClone(input.legacy.lineageArts),

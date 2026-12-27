@@ -159,3 +159,27 @@ html[data-theme='demonic'] .realm-medallion { background:linear-gradient(#2b1012
  .topbar-left .tiny { font-size:10px }
  .topbar-left { gap:5px; padding-right:0 }
 }
+.person-button { cursor:pointer; color:inherit; font:inherit }
+.person-button:hover { border-color:var(--border-bright); filter:brightness(1.12) }
+.people-roster,.province-districts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.people-roster button[aria-pressed='true'] { border-color:var(--border-bright); background:var(--accent-dim) }
+.people-profile { justify-content:flex-start; align-items:center; gap:16px }
+.people-profile img { width:76px; height:96px; object-fit:cover; border:1px solid var(--border-accent) }
+.people-profile h3,.province-districts h3,.province-illustration h3 { margin:0; font:600 19px Georgia,serif; color:var(--accent-strong) }
+.people-profile p,.province-districts p,.province-illustration p { margin:4px 0 }
+.people-actions { flex-wrap:wrap }
+.people-actions button,.province-districts button { min-height:40px }
+.people-quote { border-left:2px solid var(--border-accent); padding-left:12px }
+.people-memories { list-style:none; margin:0; padding:0; display:grid; gap:8px }
+.people-memories li { padding:8px 12px; background:var(--panel-bg-soft); overflow-wrap:anywhere }
+.province-illustration { min-height:215px; display:flex; align-items:end; padding:18px; border:1px solid var(--border-accent);
+ background:linear-gradient(0deg,#0b1a25ed,transparent 72%),url('/assets/panoramas/azure-cloud.webp') center 52%/cover }
+.province-illustration h3 { font-size:clamp(22px,5vw,36px) }
+.immortal-progress { width:100%; accent-color:var(--accent) }
+@media(max-width:620px) {
+ .province-districts { grid-template-columns:1fr }
+ .people-roster { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .people-roster button { min-height:40px }
+ .province-illustration { min-height:155px }
+}
+.gate-invitation { align-self:center; margin:12px 12px 0; padding:10px 12px; display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:10px }

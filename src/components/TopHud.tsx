@@ -1,4 +1,5 @@
-import { Cloud, Coins, Compass, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { Cloud, Coins, Compass, Crown, Flame, Save, ScrollText, Sparkles, Volume2, VolumeX, Wand2, Users } from 'lucide-react';
+import { upperRealmLabel } from '../engine/system10';
 import { SEASONS, getRealm } from '../engine/data';
 import { formatNumber, resolvePortraitPath } from '../engine/formulas';
 import type { GameState } from '../engine/types';
@@ -10,12 +11,13 @@ interface TopHudProps {
   onOpenLegacy: () => void;
   onOpenWorldMap: () => void;
   onOpenUpperRealm: () => void;
+  onOpenPeople: () => void;
   onOpenHistory: () => void;
   onOpenSave: () => void;
   onOpenCheats: () => void;
 }
 
-export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorldMap, onOpenUpperRealm, onOpenHistory, onOpenSave, onOpenCheats }: TopHudProps) {
+export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorldMap, onOpenUpperRealm, onOpenPeople, onOpenHistory, onOpenSave, onOpenCheats }: TopHudProps) {
   const { cultivator, calendar } = state;
   const seasonName = SEASONS[calendar.seasonIndex];
   const qiRealmName = getRealm(cultivator.qiPath.tierIndex).qiName;
@@ -45,7 +47,7 @@ export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorl
             {cultivator.name}
           </div>
           <div className="tiny" style={{ color: 'var(--accent-strong)', whiteSpace: 'nowrap' }}>
-            ({qiRealmName} {cultivator.qiPath.subRealm})
+            {state.upperRealm.unlocked ? upperRealmLabel(state.upperRealm) : `${qiRealmName} ${cultivator.qiPath.subRealm}`}
           </div>
         </div>
       </div>
@@ -112,6 +114,9 @@ export function TopHud({ state, audioOn, onToggleAudio, onOpenLegacy, onOpenWorl
         </div>
 
         <div className="row" style={{ gap: 5 }}>
+          <button type="button" className="icon-square-btn" onClick={onOpenPeople} title="People" aria-label="People">
+            <Users size={15} />
+          </button>
           <button
             type="button"
             className="icon-square-btn"
